@@ -21,3 +21,6 @@ __pycache__/
 artifacts/eval_cache/
 htmlcov/
 .coverage
+
+# Local handoff prompt
+PROMPT_FOR_DEEPSEEK.txt
