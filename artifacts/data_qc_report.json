@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-22T19:03:02",
+  "pipeline_version": "1.0.0",
+  "raw_file": "artifacts/raw_dataset.csv",
+  "cleaned_file": "artifacts/cleaned_dataset.csv",
+  "quarantine_file": "artifacts/quarantine.csv",
+  "raw_total": 5200,
+  "cleaned_count": 4580,
+  "cleaned_total": 4580,
+  "quarantined_count": 380,
+  "duplicate_count": 240,
+  "defect_detection_counts": {
+    "duplicate": 240,
+    "missing_required": 150,
+    "invalid_timestamp": 120,
+    "invalid_intent": 110,
+    "pii_unmasked": 250,
+    "control_or_whitespace": 160,
+    "language_mismatch": 100
+  },
+  "defect_detection_total": 1130,
+  "anomaly_rate_before": 21.73,
+  "anomaly_rate_after": 0.0,
+  "anomaly_rate_before_fraction": 0.2173,
+  "anomaly_rate_after_fraction": 0.0,
+  "anomaly_before_rows": 1130,
+  "anomaly_after_rows": 0,
+  "pii_masked_count": 250,
+  "pii_masked_field_count": 750,
+  "repaired_count": 260,
+  "repaired_breakdown": {
+    "language_mismatch": 100,
+    "control_or_whitespace": 160
+  },
+  "language_repaired_count": 100,
+  "validation_errors_after": 0,
+  "elapsed_seconds": 1.0678,
+  "elapsed_ms": 1067.79,
+  "throughput_rows_per_sec": 4869.9,
+  "language_distribution_after": {
+    "zh": 2745,
+    "en": 1373,
+    "mixed": 462
+  },
+  "intent_distribution_after": {
+    "account_security": 774,
+    "order_tracking": 773,
+    "payment_billing": 766,
+    "product_inquiry": 759,
+    "complaint_escalation": 755,
+    "refund_return": 753
+  },
+  "after_defect_counts": {
+    "duplicate": 0,
+    "missing_required": 0,
+    "invalid_timestamp": 0,
+    "invalid_intent": 0,
+    "pii_unmasked": 0,
+    "control_or_whitespace": 0,
+    "language_mismatch": 0
+  }
+}

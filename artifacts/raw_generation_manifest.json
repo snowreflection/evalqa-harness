@@ -1,0 +1,30 @@
+{
+  "seed": 20261222,
+  "total": 5200,
+  "generated_at": "2026-12-22T19:02:25",
+  "language_distribution": {
+    "zh": 3120,
+    "en": 1560,
+    "mixed": 520
+  },
+  "intent_distribution": {
+    "order_tracking": 867,
+    "refund_return": 867,
+    "product_inquiry": 867,
+    "payment_billing": 867,
+    "account_security": 866,
+    "complaint_escalation": 866
+  },
+  "defect_block_counts": {
+    "duplicate_exact": 180,
+    "duplicate_near": 60,
+    "missing_required": 150,
+    "invalid_timestamp": 120,
+    "invalid_intent": 110,
+    "pii_unmasked": 250,
+    "control_or_whitespace": 160,
+    "language_mismatch": 100
+  },
+  "defect_rows": 1130,
+  "expected_anomaly_rate": 0.2173
+}
