@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvalQA Harness · 双语客服测试工作台</title>
+<style>
+:root{--ink:#172033;--muted:#647089;--bg:#eef2f7;--card:#ffffff;--line:#dbe3ef;--brand:#3156d3;--brand2:#13856d;--danger:#c5374b}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#eef3fb 0%,#eef2f7 100%);color:var(--ink);font:13px/1.45 "Segoe UI","Microsoft YaHei UI",system-ui,sans-serif}
+header{background:linear-gradient(103deg,#18285c 0%,#2f4bb5 58%,#12826e 100%);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+.subtle{font-size:12px;opacity:.82}
+.top-right{display:flex;gap:10px;align-items:center;font-size:12px}
+.badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:3px 10px;border-radius:99px}
+main{max-width:1240px;margin:0 auto;padding:14px 22px 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 3px 12px rgba(28,48,94,.06)}
+.card h2{font-size:14px;margin:0 0 8px;color:#20335f;display:flex;align-items:center;gap:7px}
+.card h2 .num{display:inline-flex;width:20px;height:20px;border-radius:6px;background:#e7ecfd;color:var(--brand);align-items:center;justify-content:center;font-size:12px;font-weight:700}
+label{display:block;color:var(--muted);font-size:11px;margin:4px 0 2px}
+input,select,textarea{width:100%;border:1px solid #c5d1e4;border-radius:7px;padding:5px 7px;font:inherit;background:#fbfdff;color:var(--ink)}
+textarea{resize:vertical}
+button{border:0;border-radius:7px;padding:6px 12px;background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.alt{background:var(--brand2)}
+button:hover{filter:brightness(1.08)}
+.row{display:flex;gap:8px;align-items:flex-end}
+.row>*{flex:1}
+.row>button{flex:0 0 auto}
+.msg{min-height:16px;font-size:12px;margin-top:4px;color:#1c6b52}
+.err{color:var(--danger)}
+ul.results{list-style:none;margin:8px 0 0;padding:0;max-height:150px;overflow:auto}
+ul.results li{border-top:1px dashed #dbe3ef;padding:4px 0;font-size:12px}
+ul.results li b{color:#20335f}
+.small{font-size:11px;color:var(--muted)}
+#qa-answer{background:#f4f8ff;border:1px solid #cad9f5;border-radius:8px;padding:7px 9px;min-height:44px;white-space:pre-wrap}
+#qa-meta{font-size:11px;color:var(--muted);margin-top:4px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:0 0 8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>EvalQA Harness · 双语客服测试工作台</h1>
+    <div class="subtle">中英双语智能客服 + 知识库问答 · 接口 / SQL / UI 端到端可测</div>
+  </div>
+  <div class="top-right"><span class="badge" id="api-status">API 检测中…</span><span class="badge">EvalQA v1.0</span></div>
+</header>
+<main>
+  <section class="card" id="login-card">
+    <h2><span class="num">1</span>登录获取 Bearer Token</h2>
+    <div class="grid3">
+      <div><label for="login-username">用户名</label><input id="login-username" value="customer1" autocomplete="off"></div>
+      <div><label for="login-password">密码</label><input id="login-password" type="password" value="customer123" autocomplete="off"></div>
+      <div><label>&nbsp;</label><button id="login-btn" class="alt">登录</button></div>
+    </div>
+    <div class="msg" id="login-status">未登录（游客可搜索商品）</div>
+  </section>
+
+  <section class="card" id="search-card">
+    <h2><span class="num">2</span>商品检索（中英大小写不敏感）</h2>
+    <div class="row">
+      <div><label for="search-query">关键词 q</label><input id="search-query" placeholder="例如：蓝牙 / wireless"></div>
+      <div style="flex:0 0 120px"><label for="search-category">分类</label><select id="search-category"><option value="">全部</option><option>electronics</option><option>home</option><option>apparel</option><option>books</option><option>beauty</option><option>sports</option></select></div>
+      <button id="search-btn">搜索</button>
+    </div>
+    <ul class="results" id="search-results"><li class="small">输入关键词开始检索…</li></ul>
+    <div class="msg" id="search-message"></div>
+  </section>
+
+  <section class="card" id="ticket-card">
+    <h2><span class="num">3</span>提交售后工单（Idempotency-Key 幂等）</h2>
+    <div class="grid3">
+      <div style="grid-column:span 2"><label for="ticket-subject">标题</label><input id="ticket-subject" placeholder="例：耳机有杂音"></div>
+      <div><label for="ticket-category">分类</label><select id="ticket-category"><option value="product">product</option><option value="refund">refund</option><option value="delivery">delivery</option><option value="account">account</option><option value="other">other</option></select></div>
+    </div>
+    <label for="ticket-description">描述</label><textarea id="ticket-description" rows="2" placeholder="请描述遇到的问题"></textarea>
+    <div class="row"><div style="max-width:130px"><label for="ticket-order-id">关联订单 ID（可选）</label><input id="ticket-order-id" type="number" min="1"></div><button id="ticket-submit">提交工单</button></div>
+    <div class="msg" id="ticket-message"></div>
+  </section>
+
+  <section class="card" id="rating-card">
+    <h2><span class="num">4</span>提交评分（1–5 整数 · 重复评分幂等更新）</h2>
+    <div class="grid3">
+      <div><label for="rating-type">对象类型</label><select id="rating-type"><option value="product">product</option><option value="service">service</option></select></div>
+      <div><label for="rating-target-id">对象 ID</label><input id="rating-target-id" type="number" value="1" min="1"></div>
+      <div><label for="rating-score">分数 1–5</label><input id="rating-score" type="number" value="5" min="1" max="5"></div>
+    </div>
+    <label for="rating-comment">评语</label><input id="rating-comment" placeholder="可选评语">
+    <div class="row"><button id="rating-submit">提交评分</button></div>
+    <div class="msg" id="rating-message"></div>
+  </section>
+
+  <section class="card" id="qa-card" style="grid-column:1/-1">
+    <h2><span class="num">5</span>双语智能客服问答调试（prompt v1 / v2 · mock / live）</h2>
+    <div class="row">
+      <div style="flex:3"><label for="qa-question">用户问题（中 / EN / 混排）</label><input id="qa-question" placeholder="例如：退货期限是几天？ / What is the return policy?"></div>
+      <div style="flex:0 0 110px"><label for="qa-version">Prompt</label><select id="qa-version"><option value="v2">v2</option><option value="v1">v1</option></select></div>
+      <div style="flex:0 0 110px"><label for="qa-mode">模式</label><select id="qa-mode"><option value="mock">mock</option><option value="live">live</option></select></div>
+      <button id="qa-submit" class="alt">问答调试</button>
+    </div>
+    <label>回答</label>
+    <div id="qa-answer">等待提问…</div>
+    <div id="qa-meta"></div>
+  </section>
+</main>
+<footer>EvalQA Harness · 本地演示前端 · 全部动态文本经 textContent 渲染（无 XSS）</footer>
+<script>
+(function () {
+  var token = sessionStorage.getItem("evalqa_token") || "";
+  var role = sessionStorage.getItem("evalqa_role") || "";
+
+  function $(id) { return document.getElementById(id); }
+  function text(node, value) { node.textContent = String(value == null ? "" : value); }
+  function jsonDetail(data) { return data && data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : JSON.stringify(data); }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = options.headers || {};
+    if (token) { headers["Authorization"] = "Bearer " + token; }
+    if (options.body && !headers["Content-Type"]) { headers["Content-Type"] = "application/json"; }
+    options.headers = headers;
+    return fetch(path, options).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    });
+  }
+
+  function refreshStatus() {
+    fetch("/health").then(function (r) { return r.json(); }).then(function (d) { text($("api-status"), d.status === "ok" ? "API 在线 · DB ok" : "API 异常"); }).catch(function () { text($("api-status"), "API 离线"); });
+  }
+
+  function doLogin() {
+    api("/api/auth/token", {method: "POST", body: JSON.stringify({username: $("login-username").value, password: $("login-password").value})})
+      .then(function (r) {
+        if (r.ok) {
+          token = r.data.access_token; role = r.data.role;
+          sessionStorage.setItem("evalqa_token", token); sessionStorage.setItem("evalqa_role", role);
+          text($("login-status"), "登录成功：" + r.data.username + "（" + role + "）"); $("login-status").className = "msg";
+        } else { text($("login-status"), "登录失败：" + jsonDetail(r.data)); $("login-status").className = "msg err"; }
+      }).catch(function (e) { text($("login-status"), "登录失败：" + e); });
+  }
+
+  function renderProducts(data) {
+    var list = $("search-results"); list.replaceChildren();
+    if (!data.items || !data.items.length) { var li = document.createElement("li"); text(li, "无匹配结果"); list.appendChild(li); return; }
+    data.items.slice(0, 8).forEach(function (p) {
+      var li = document.createElement("li"); var b = document.createElement("b"); text(b, p.name_zh + " / " + p.name_en); li.appendChild(b);
+      text(li, li.textContent + " — " + p.category + " · ¥" + (p.price_cents / 100).toFixed(2) + " · SKU " + p.sku); list.appendChild(li);
+    });
+    text($("search-message"), "共 " + data.total + " 条 · 第 " + data.page + " 页");
+  }
+
+  function doSearch() {
+    var params = new URLSearchParams(); var q = $("search-query").value.trim(); var cat = $("search-category").value;
+    if (q) params.set("q", q); if (cat) params.set("category", cat);
+    api("/api/products?" + params.toString()).then(function (r) {
+      if (r.ok) { renderProducts(r.data); } else { text($("search-message"), "搜索失败：" + jsonDetail(r.data)); }
+    }).catch(function (e) { text($("search-message"), "搜索失败：" + e); });
+  }
+
+  function doTicket() {
+    if (!token) { text($("ticket-message"), "请先登录（演示账号 customer1 / customer123）"); $("ticket-message").className = "msg err"; return; }
+    var body = {subject: $("ticket-subject").value, description: $("ticket-description").value, category: $("ticket-category").value};
+    if ($("ticket-order-id").value) body.order_id = Number($("ticket-order-id").value);
+    var key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("idem-" + Date.now());
+    api("/api/tickets", {method: "POST", headers: {"Idempotency-Key": key}, body: JSON.stringify(body)}).then(function (r) {
+      if (r.ok) { text($("ticket-message"), "工单创建成功：" + r.data.ticket_no + "（ID " + r.data.id + "）"); $("ticket-message").className = "msg"; }
+      else { text($("ticket-message"), "提交失败：" + jsonDetail(r.data)); $("ticket-message").className = "msg err"; }
+    }).catch(function (e) { text($("ticket-message"), "提交失败：" + e); });
+  }
+
+  function doRating() {
+    if (!token) { text($("rating-message"), "请先登录"); $("rating-message").className = "msg err"; return; }
+    var body = {target_type: $("rating-type").value, target_id: Number($("rating-target-id").value), score: Number($("rating-score").value), comment: $("rating-comment").value};
+    api("/api/ratings", {method: "POST", body: JSON.stringify(body)}).then(function (r) {
+      if (r.ok) { text($("rating-message"), "评分成功：" + r.data.score + " 分（ID " + r.data.id + "）"); $("rating-message").className = "msg"; }
+      else { text($("rating-message"), "评分失败：" + jsonDetail(r.data)); $("rating-message").className = "msg err"; }
+    }).catch(function (e) { text($("rating-message"), "评分失败：" + e); });
+  }
+
+  function doQa() {
+    api("/api/qa/ask", {method: "POST", body: JSON.stringify({question: $("qa-question").value, prompt_version: $("qa-version").value, mode: $("qa-mode").value})}).then(function (r) {
+      if (r.ok) {
+        text($("qa-answer"), r.data.answer);
+        text($("qa-meta"), "prompt=" + r.data.prompt_version + " · mode=" + r.data.mode + " · citations=" + JSON.stringify(r.data.citations) + " · latency=" + r.data.latency_ms + "ms · tokens=" + r.data.token_usage.total_tokens);
+      } else { text($("qa-answer"), "问答失败：" + jsonDetail(r.data)); text($("qa-meta"), ""); }
+    }).catch(function (e) { text($("qa-answer"), "问答失败：" + e); });
+  }
+
+  $("login-btn").addEventListener("click", doLogin);
+  $("search-btn").addEventListener("click", doSearch);
+  $("ticket-submit").addEventListener("click", doTicket);
+  $("rating-submit").addEventListener("click", doRating);
+  $("qa-submit").addEventListener("click", doQa);
+  $("search-query").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+  refreshStatus();
+  doSearch();
+  if (token) { text($("login-status"), "已登录（" + role + "）"); }
+})();
+</script>
+</body>
+</html>

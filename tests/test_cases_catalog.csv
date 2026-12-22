@@ -1,0 +1,183 @@
+case_id,module,technique,title,input_summary,expected_http,expected_db_state,priority,automated
+TC-001,health,smoke,健康检查返回 200,GET /health,200,无变更,P0,yes
+TC-002,health,contract,健康检查 database=ok,GET /health 响应字段,200,无变更,P0,yes
+TC-003,misc,error-guess,未知路由返回 404,GET /api/does-not-exist,404,无变更,P2,yes
+TC-004,misc,method,方法不允许返回 405,POST /health,405,无变更,P2,yes
+TC-005,misc,contract,OpenAPI 文档可访问,GET /openapi.json,200,无变更,P2,yes
+TC-006,misc,contract,请求额外字段被拒绝,POST /api/auth/token 加 extra,422,无变更,P1,yes
+TC-007,auth,equivalence,等价类-合法管理员,admin1/admin123 登录,200,token 新增 1 行,P0,yes
+TC-008,auth,equivalence,等价类-合法客服,agent1/agent123 登录,200,token 新增 1 行,P0,yes
+TC-009,auth,equivalence,等价类-合法客户1,customer1/customer123 登录,200,token 新增 1 行,P0,yes
+TC-010,auth,equivalence,等价类-合法客户2,customer2/customer123 登录,200,token 新增 1 行,P0,yes
+TC-011,auth,equivalence,等价类-错误密码,customer1/wrong,401,无 token 新增,P1,yes
+TC-012,auth,equivalence,等价类-未知用户,nobody/x,401,无 token 新增,P1,yes
+TC-013,auth,equivalence,边界-空用户名,username='',422,无变更,P1,yes
+TC-014,auth,boundary,边界-缺密码,只有 username,422,无变更,P1,yes
+TC-015,auth,boundary,异常-多余字段,is_admin=true,422,无变更,P1,yes
+TC-016,auth,boundary,鉴权-无 Token,GET /api/tickets 无 Authorization,401,无变更,P1,yes
+TC-017,auth,boundary,鉴权-伪造 Token,Bearer not-a-real-token,401,无变更,P1,yes
+TC-018,auth,boundary,鉴权-错误 scheme,Basic abc,401,无变更,P1,yes
+TC-019,products,equivalence,默认分页返回 20 条,GET /api/products,200,total=60,P1,yes
+TC-020,products,boundary,第 2 页 20 条,page=2,200,20 条,P1,yes
+TC-021,products,boundary,第 3 页 20 条,page=3,200,20 条,P1,yes
+TC-022,products,boundary,越界页返回空,page=99,200,items=[],P1,yes
+TC-023,products,equivalence,中文关键词 蓝牙,q=蓝牙,200,total>0,P1,yes
+TC-024,products,equivalence,中文关键词 蓝牙耳机,q=蓝牙耳机,200,total>0,P1,yes
+TC-025,products,equivalence,英文小写 wireless,q=wireless,200,total>=2,P1,yes
+TC-026,products,equivalence,英文大写 WIRELESS,q=WIRELESS,200,total>=2,P1,yes
+TC-027,products,equivalence,英文混合大小写 Wireless,q=Wireless,200,total>=2,P1,yes
+TC-028,products,equivalence,中英混排 蓝牙 wireless,q=蓝牙 wireless,200,total>=1,P1,yes
+TC-029,products,negative,无命中关键词,q=绝对不存在的词zzzz,200,total=0,P1,yes
+TC-030,products,security,下划线不当通配符,q=_,200,total=0,P0,yes
+TC-031,products,security,百分号不当通配符,q=%,200,total<60,P0,yes
+TC-032,products,equivalence,category=electronics,category=electronics,200,全部 electronics,P1,yes
+TC-033,products,equivalence,category 大小写不敏感,category=Electronics,200,与电子类一致,P1,yes
+TC-034,products,equivalence,category+q 组合,category=electronics&q=wireless,200,total>=1,P1,yes
+TC-035,products,negative,未知 category,category=does-not-exist,200,total=0,P1,yes
+TC-036,products,boundary,page=0 拒绝,page=0,422,无变更,P1,yes
+TC-037,products,boundary,page=-1 拒绝,page=-1,422,无变更,P1,yes
+TC-038,products,boundary,page_size=0 拒绝,page_size=0,422,无变更,P1,yes
+TC-039,products,boundary,page_size=51 拒绝,page_size=51,422,无变更,P1,yes
+TC-040,products,boundary,page_size=1 可接受,page_size=1,200,1 条,P1,yes
+TC-041,products,boundary,page_size=50 可接受,page_size=50,200,50 条,P1,yes
+TC-042,products,boundary,page 非整数,page=abc,422,无变更,P1,yes
+TC-043,products,boundary,q 超长 101,q=x*101,422,无变更,P1,yes
+TC-044,products,equivalence,分类汇总,GET /api/categories,200,6 类,P1,yes
+TC-045,products-detail,equivalence,商品详情 1 正常,GET /api/products/1,200,id=1 无线蓝牙耳机,P1,yes
+TC-046,products-detail,equivalence,商品详情价格字段,GET /api/products/1 price_cents=29900,200,同 DB,P1,yes
+TC-047,products-detail,boundary,商品不存在 99999,GET /api/products/99999,404,无变更,P1,yes
+TC-048,products-detail,boundary,商品 id=0,GET /api/products/0,404,无变更,P1,yes
+TC-049,products-detail,boundary,商品 id=-1,GET /api/products/-1,404,无变更,P1,yes
+TC-050,products-detail,boundary,商品 id 非整数,GET /api/products/abc,422,无变更,P1,yes
+TC-051,products-detail,equivalence,商品详情英文名,GET /api/products/2,200,Smart Watch Pro,P1,yes
+TC-052,products-detail,equivalence,商品库存字段,GET /api/products/2 stock,200,与 DB 一致,P1,yes
+TC-053,orders,auth,订单查询无 Token 401,GET /api/orders/1 无认证,401,无变更,P1,yes
+TC-054,orders,equivalence,订单所有者可查询,customer1 GET /api/orders/1,200,persisted,P1,yes
+TC-055,orders,security,他人订单 403,customer2 GET /api/orders/1,403,无变更,P1,yes
+TC-056,orders,equivalence,管理员可看任意订单,admin1 GET /api/orders/1,200,persisted,P1,yes
+TC-057,orders,boundary,订单不存在 404,GET /api/orders/99999,404,无变更,P1,yes
+TC-058,orders,equivalence,订单包含 items,GET /api/orders/1 items 长度 1,200,persisted,P1,yes
+TC-059,orders,state,pending -> paid 合法,PATCH status=paid,200,persisted,P1,yes
+TC-060,orders,state,pending -> cancelled 合法,PATCH status=cancelled,200,persisted,P1,yes
+TC-061,orders,state,paid -> shipped 合法,PATCH status=shipped,200,persisted,P1,yes
+TC-062,orders,state,paid -> cancelled 合法,PATCH status=cancelled,200,persisted,P1,yes
+TC-063,orders,state,shipped -> delivered 合法,PATCH status=delivered,200,persisted,P1,yes
+TC-064,orders,state,delivered -> refunded 合法,PATCH status=refunded,200,persisted,P1,yes
+TC-065,orders,state,pending -> delivered 非法 409,PATCH status=delivered,409,无变更,P1,yes
+TC-066,orders,state,cancelled -> shipped 非法 409,PATCH status=shipped,409,无变更,P1,yes
+TC-067,orders,state,delivered -> pending 非法 409,PATCH status=pending,409,无变更,P1,yes
+TC-068,orders,state,refunded -> paid 非法 409,PATCH status=paid,409,无变更,P1,yes
+TC-069,orders,state,同状态流转 409,delivered -> delivered,409,无变更,P1,yes
+TC-070,orders,state,非法枚举 422,status=teleported,422,无变更,P1,yes
+TC-071,orders,state,缺 body 422,PATCH 无 body,422,无变更,P1,yes
+TC-072,orders,auth,状态修改无 Token 401,PATCH 无认证,401,无变更,P1,yes
+TC-073,orders,security,他人订单改状态 403,customer2 PATCH /api/orders/1,403,无变更,P1,yes
+TC-074,orders,boundary,不存在订单改状态 404,PATCH /api/orders/99999,404,无变更,P1,yes
+TC-075,tickets,auth,创建工单无 Token 401,POST /api/tickets 无 Authorization,401,无变更,P1,yes
+TC-076,tickets,boundary,缺少 Idempotency-Key 422,POST /api/tickets 无幂等头,422,无变更,P1,yes
+TC-077,tickets,equivalence,创建工单成功 201,subject=测试工单 description=测试描述 category=product,201,tickets +1 status=open,P1,yes
+TC-078,tickets,idempotency,同 key 重复提交返回原单 200,同 Idempotency-Key 两次,200,tickets 不增加,P1,yes
+TC-079,tickets,idempotency,不同 key 生成不同工单,两个 Idempotency-Key,201,tickets +2,P1,yes
+TC-080,tickets,idempotency,同 key 他人提交 409,customer2 复用 key,409,无变更,P1,yes
+TC-081,tickets,boundary,subject 为空 422,subject='',422,无变更,P1,yes
+TC-082,tickets,boundary,subject 121 字 422,subject=x*121,422,无变更,P1,yes
+TC-083,tickets,boundary,description 为空 422,description='',422,无变更,P1,yes
+TC-084,tickets,boundary,非法 category 422,category=unknown,422,无变更,P1,yes
+TC-085,tickets,boundary,未知字段 422,nonexistent=1,422,无变更,P1,yes
+TC-086,tickets,boundary,未知 order_id 404,order_id=99999,404,无变更,P1,yes
+TC-087,tickets,auth,工单列表无 Token 401,GET /api/tickets,401,无变更,P1,yes
+TC-088,tickets,scope,客户只看到自己的工单,customer1 GET /api/tickets,200,total=5 全 user_id=1,P1,yes
+TC-089,tickets,scope,管理员看到全部 8 条,admin1 GET /api/tickets,200,total=8,P1,yes
+TC-090,tickets,equivalence,status=open 过滤,GET /api/tickets?status=open,200,全部 open,P1,yes
+TC-091,tickets,boundary,非法 status 过滤 422,status=bogus,422,无变更,P1,yes
+TC-092,tickets,boundary,列表 page=0 422,page=0,422,无变更,P1,yes
+TC-093,tickets,equivalence,工单详情本人可见,customer1 GET /api/tickets/1,200,id=1,P1,yes
+TC-094,tickets,security,他人工单 403,customer2 GET /api/tickets/1,403,无变更,P1,yes
+TC-095,tickets,boundary,工单详情不存在 404,GET /api/tickets/99999,404,无变更,P1,yes
+TC-096,tickets,state,客服更新工单 200,agent1 PATCH /api/tickets/1 in_progress,200,status=in_progress,P1,yes
+TC-097,tickets,state,管理员更新工单 200,admin1 PATCH /api/tickets/1,200,status=in_progress,P1,yes
+TC-098,tickets,security,客户更新工单 403,customer1 PATCH /api/tickets/1,403,无变更,P1,yes
+TC-099,tickets,auth,更新工单无 Token 401,PATCH /api/tickets/1 无认证,401,无变更,P1,yes
+TC-100,tickets,state,非法流转 409,ticket3 resolved -> open,409,无变更,P1,yes
+TC-101,tickets,state,非法状态枚举 422,status=teleported,422,无变更,P1,yes
+TC-102,tickets,boundary,更新不存在工单 404,PATCH /api/tickets/99999,404,无变更,P1,yes
+TC-103,tickets,auth,批量更新非管理员 403,agent1 bulk-status,403,无变更,P1,yes
+TC-104,tickets,state,批量更新成功,"admin1 bulk [1,5] resolved",200,updated=2,P1,yes
+TC-105,tickets,state,批量含不存在 id 404,"bulk [1,99999]",404,事务回滚 无变更,P1,yes
+TC-106,tickets,boundary,批量空列表 422,ticket_ids=[],422,无变更,P1,yes
+TC-107,tickets,sql,批量更新事后可查,bulk 成功查 DB status,200,resolved,P1,yes
+TC-108,tickets,sql,批量失败后 DB 不变,bulk 404 查 DB,404,原状态,P1,yes
+TC-109,tickets,equivalence,列表分页合理,page=1 page_size=20,200,返回20,P1,yes
+TC-110,tickets,boundary,列表 page_size 51 422,page_size=51,422,无变更,P1,yes
+TC-111,ratings,equivalence,评分 1-5 合法,score=1..5,200/201,ratings 1 行,P1,yes
+TC-112,ratings,boundary,score=0 422,score=0,422,无写入,P1,yes
+TC-113,ratings,boundary,score=6 422,score=6,422,无写入,P1,yes
+TC-114,ratings,boundary,score=-1 422,score=-1,422,无写入,P1,yes
+TC-115,ratings,boundary,score=99 422,score=99,422,无写入,P1,yes
+TC-116,ratings,auth,评分无 Token 401,POST /api/ratings 无认证,401,无变更,P1,yes
+TC-117,ratings,boundary,非法 target_type 422,target_type=banana,422,无变更,P1,yes
+TC-118,ratings,boundary,product 不存在 404,target_id=99999,404,无变更,P1,yes
+TC-119,ratings,boundary,comment>500 422,comment=x*501,422,无变更,P1,yes
+TC-120,ratings,boundary,target_id=0 422,target_id=0,422,无变更,P1,yes
+TC-121,ratings,idempotency,同用户同目标重复评分幂等更新,同 user/target 两次,200,同 id 行数=1,P1,yes
+TC-122,ratings,equivalence,评分汇总接口,GET /api/ratings/summary,200,count≥1,P1,yes
+TC-123,ratings,equivalence,评分列表接口,GET /api/ratings,200,items≥2,P1,yes
+TC-124,ratings,equivalence,首次评分 201,target=3 score=4,201,row created,P1,yes
+TC-125,ratings,idempotency,重复评分更新原行,同 target 再 score=5,200,score=5 同一 id,P1,yes
+TC-126,qa,equivalence,mock 中文问答 v1,question=退货期限是几天? prompt_version=v1 mode=mock,200,citations 含 1,P1,yes
+TC-127,qa,equivalence,mock 中文问答 v2,question=退货期限是几天? prompt_version=v2 mode=mock,200,citations 含 1,P1,yes
+TC-128,qa,equivalence,mock 英文问答,What is the return policy? v2 mock,200,answer 含 7 days,P1,yes
+TC-129,qa,equivalence,v1/v2 答案有差异,同问题双版本,200,v2 含根据知识库,P1,yes
+TC-130,qa,boundary,未知问题拒答,今天天气怎么样？,200,citations=[] refused=true,P1,yes
+TC-131,qa,contract,返回 latency_ms token_usage,v2 mock 响应字段,200,latency>=0 tokens>0,P1,yes
+TC-132,qa,boundary,空问题 422,question='',422,无变更,P1,yes
+TC-133,qa,boundary,超长问题 422,question=x*1001,422,无变更,P1,yes
+TC-134,qa,boundary,非法 prompt_version 422,v3,422,无变更,P1,yes
+TC-135,qa,boundary,非法 mode 422,magic,422,无变更,P1,yes
+TC-136,qa,boundary,额外字段 422,extra=1,422,无变更,P1,yes
+TC-137,qa,equivalence,live 无 Key 503,mode=live 无 DEEPSEEK_API_KEY,503,无变更,P1,yes
+TC-138,qa,defect-guard,live 超时 504(生产),EVALQA_FORCE_LLM_TIMEOUT=1,504,无变更,P1,yes
+TC-139,qa,equivalence,mock 密码问题,怎么重置密码？,200,citations 含 5,P1,yes
+TC-140,qa,equivalence,mock 物流问题,物流多久能到？,200,citations 含 2,P1,yes
+TC-141,sql,schema,必需表存在,sqlite_master 6 表,-,包含 users/products/orders/tickets/ratings/kb_articles,P0,yes
+TC-142,sql,seed,种子计数稳定,COUNT users/products/orders/tickets,-,4/60/12/8,P0,yes
+TC-143,sql,constraint,外键 PRAGMA 开启,PRAGMA foreign_keys,-,返回1,P0,yes
+TC-144,sql,consistency,工单创建后行数+1,POST 后 COUNT,201,before+1,P0,yes
+TC-145,sql,consistency,工单重放不新增行,重放后 COUNT,200,count 不变,P0,yes
+TC-146,sql,consistency,工单重放保留原始字段,重放改内容后查 subject,200,原 subject,P0,yes
+TC-147,sql,constraint,ticket_no 唯一约束,重复 ticket_no 插入,-,IntegrityError,P0,yes
+TC-148,sql,constraint,ticket user_id 外键,不存在 user 插入,-,IntegrityError,P0,yes
+TC-149,sql,constraint,product sku 唯一,重复 SKU 插入,-,IntegrityError,P0,yes
+TC-150,sql,constraint,username 唯一,重复用户插入,-,IntegrityError,P0,yes
+TC-151,sql,consistency,评分 upsert 行数不变,重复评分查 COUNT,200,count 不变,P0,yes
+TC-152,sql,consistency,评分越界不写库,score=6 后 COUNT,422,before==after,P0,yes
+TC-153,sql,consistency,非法订单流转不改 DB,409 后查 status,409,status 不变,P0,yes
+TC-154,sql,consistency,订单状态落库,PATCH 后 select status,200,shipped,P0,yes
+TC-155,sql,consistency,订单流转写审计日志,查 audit_logs +1,200,after=before+1,P0,yes
+TC-156,sql,transaction,批量异常回滚,"[1,99999] 后查 status",404,before==after,P0,yes
+TC-157,sql,transaction,批量成功全部改,bulk 后查 status,200,resolved,P0,yes
+TC-158,sql,security,SQL 注入字符串安全,q=' OR 1=1 --,200,"total=0, 60 行仍在",P0,yes
+TC-159,sql,security,引号转义安全,q=%' OR '1'='1,200,total=0,P0,yes
+TC-160,sql,security,DROP TABLE 尝试安全,q=; DROP TABLE products;--,200,products 60 行,P0,yes
+TC-161,sql,consistency,校验失败不写 ticket,空 subject 422 后 COUNT,422,before==after,P0,yes
+TC-162,sql,consistency,未知 order 不写 ticket,order_id=99999 404 后 COUNT,404,before==after,P0,yes
+TC-163,sql,consistency,ticket 状态更新落库,PATCH后查状态,200,in_progress,P0,yes
+TC-164,sql,consistency,rating 时间戳非空,rating created_at/updated_at,201,非空,P0,yes
+TC-165,sql,consistency,order_items 无孤儿,LEFT JOIN 查空,-,0,P0,yes
+TC-166,sql,consistency,ratings 无孤儿,LEFT JOIN users 查空,-,0,P0,yes
+TC-167,sql,security,密码非明文存储,查 password_hash,-,sha256 非明文,P0,yes
+TC-168,ui,e2e,首页加载与 5 个区块可见,page.goto /,200,无变更,P1,yes
+TC-169,ui,e2e,首页截图 1280x800,page.screenshot 01_app_ui.png,200,文件>10KB 1280x800,P1,yes
+TC-170,ui,e2e,中文搜索显示无线蓝牙耳机,fill 蓝牙 click 搜索,200,列表含无线蓝牙耳机,P1,yes
+TC-171,ui,e2e,英文大写搜索,fill WIRELESS,200,列表含 Wireless Bluetooth Headset,P1,yes
+TC-172,ui,e2e,登录成功,customer1/customer123,200,登录成功态,P1,yes
+TC-173,ui,e2e,创建工单成功,填表 click 提交,201,显示 TK-,P1,yes
+TC-174,ui,e2e,评分成功,target1 score5,200,显示评分成功,P1,yes
+TC-175,ui,e2e,mock 问答显示答案,退货期限是几天？v2 mock,200,显示7天,P1,yes
+TC-176,ui,e2e,非法评分显示错误,score=6,422,显示评分失败,P1,yes
+TC-177,ui,e2e,空标题显示错误,subject='',422,显示提交失败,P1,yes
+TC-178,ui,e2e,搜索文本不执行 HTML,<img onerror> 搜索,200,window.__xss undefined,P1,yes
+TC-179,ui,e2e,API 状态徽标在线,#api-status,200,含 API 在线,P1,yes
+TC-180,ui,e2e,默认搜索自动加载结果,doSearch onload,200,共60条,P1,yes
+TC-181,ui,e2e,登录状态本地存储,sessionStorage token,200,可复用,P1,yes
+TC-182,ui,e2e,页面无外链 CDN,DOM script/link src,-,无 http 外链,P1,yes
