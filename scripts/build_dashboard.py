@@ -104,7 +104,7 @@ def _svg_radar(names: list[str], series: list[tuple[str, list[float], str]], siz
     for i in range(n):
         a = -math.pi / 2 + i * 2 * math.pi / n
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" role="img" style="width:100%;height:auto">']
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" role="img" style="width:300px;max-width:100%;height:auto;display:block;margin:0 auto">']
     for frac in (0.2, 0.4, 0.6, 0.8, 1.0):
         poly = " ".join(f"{cx + (px-cx)*frac:.1f},{cy + (py-cy)*frac:.1f}" for px, py in pts)
         out.append(f'<polygon points="{poly}" fill="none" stroke="#cbd5e1" stroke-width="1"/>')

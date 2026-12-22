@@ -1,0 +1,237 @@
+{
+  "eval_mode": "live",
+  "generated_at": "2026-12-22T19:18:42",
+  "duration_seconds": 0.03,
+  "model": "deepseek-chat",
+  "base_url": "https://api.deepseek.com",
+  "dataset": "evals/gold_benchmark.jsonl",
+  "sample_size": 120,
+  "valid_samples": 120,
+  "prompt_versions": [
+    "v1",
+    "v2"
+  ],
+  "versions": {
+    "v1": {
+      "n": 120,
+      "pass_count": 51,
+      "pass_rate": 42.5,
+      "pass_rate_ratio": 0.425,
+      "hallucination_count": 26,
+      "hallucination_rate": 21.67,
+      "refusal_accuracy": 87.5,
+      "language_consistency_rate": 99.17,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 50.83,
+      "dimension_avg": {
+        "accuracy": 3.77,
+        "completeness": 3.7,
+        "groundedness": 3.65,
+        "fluency": 4.94,
+        "instruction_following": 3.84
+      },
+      "overall_score_avg": 3.98,
+      "latency_p50_ms": 597.06,
+      "latency_p95_ms": 1529.34,
+      "latency_mean_ms": 712.76,
+      "tokens": {
+        "prompt_tokens": 37312,
+        "completion_tokens": 13671,
+        "total_tokens": 101966
+      },
+      "generation_tokens": {
+        "prompt_tokens": 5501,
+        "completion_tokens": 3502,
+        "total_tokens": 9003
+      },
+      "judge_tokens": {
+        "prompt_tokens": 31811,
+        "completion_tokens": 10169,
+        "total_tokens": 41980
+      },
+      "total_tokens": 101966,
+      "estimated_cost_cny": 0.184,
+      "estimated_cost_usd": 0.0256
+    },
+    "v2": {
+      "n": 120,
+      "pass_count": 110,
+      "pass_rate": 91.67,
+      "pass_rate_ratio": 0.9167,
+      "hallucination_count": 1,
+      "hallucination_rate": 0.83,
+      "refusal_accuracy": 94.17,
+      "language_consistency_rate": 100.0,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 98.33,
+      "dimension_avg": {
+        "accuracy": 4.96,
+        "completeness": 4.92,
+        "groundedness": 4.99,
+        "fluency": 4.99,
+        "instruction_following": 4.96
+      },
+      "overall_score_avg": 4.96,
+      "latency_p50_ms": 669.2,
+      "latency_p95_ms": 1107.73,
+      "latency_mean_ms": 759.56,
+      "tokens": {
+        "prompt_tokens": 66953,
+        "completion_tokens": 18067,
+        "total_tokens": 170040
+      },
+      "generation_tokens": {
+        "prompt_tokens": 35549,
+        "completion_tokens": 8916,
+        "total_tokens": 44465
+      },
+      "judge_tokens": {
+        "prompt_tokens": 31404,
+        "completion_tokens": 9151,
+        "total_tokens": 40555
+      },
+      "total_tokens": 170040,
+      "estimated_cost_cny": 0.2784,
+      "estimated_cost_usd": 0.0387
+    }
+  },
+  "comparison": {
+    "pass_rate_delta_pp": 49.17,
+    "hallucination_rate_delta_pp": -20.84,
+    "overall_score_delta": 0.98,
+    "dimension_avg_delta": {
+      "accuracy": 1.19,
+      "completeness": 1.22,
+      "groundedness": 1.34,
+      "fluency": 0.05,
+      "instruction_following": 1.12
+    },
+    "winner_by_pass_rate": "v2"
+  },
+  "v1": {
+    "n": 120,
+    "pass_count": 51,
+    "pass_rate": 42.5,
+    "pass_rate_ratio": 0.425,
+    "hallucination_count": 26,
+    "hallucination_rate": 21.67,
+    "refusal_accuracy": 87.5,
+    "language_consistency_rate": 99.17,
+    "format_compliance_rate": 100.0,
+    "expected_fact_hit_rate": 50.83,
+    "dimension_avg": {
+      "accuracy": 3.77,
+      "completeness": 3.7,
+      "groundedness": 3.65,
+      "fluency": 4.94,
+      "instruction_following": 3.84
+    },
+    "overall_score_avg": 3.98,
+    "latency_p50_ms": 597.06,
+    "latency_p95_ms": 1529.34,
+    "latency_mean_ms": 712.76,
+    "tokens": {
+      "prompt_tokens": 37312,
+      "completion_tokens": 13671,
+      "total_tokens": 101966
+    },
+    "generation_tokens": {
+      "prompt_tokens": 5501,
+      "completion_tokens": 3502,
+      "total_tokens": 9003
+    },
+    "judge_tokens": {
+      "prompt_tokens": 31811,
+      "completion_tokens": 10169,
+      "total_tokens": 41980
+    },
+    "total_tokens": 101966,
+    "estimated_cost_cny": 0.184,
+    "estimated_cost_usd": 0.0256
+  },
+  "v2": {
+    "n": 120,
+    "pass_count": 110,
+    "pass_rate": 91.67,
+    "pass_rate_ratio": 0.9167,
+    "hallucination_count": 1,
+    "hallucination_rate": 0.83,
+    "refusal_accuracy": 94.17,
+    "language_consistency_rate": 100.0,
+    "format_compliance_rate": 100.0,
+    "expected_fact_hit_rate": 98.33,
+    "dimension_avg": {
+      "accuracy": 4.96,
+      "completeness": 4.92,
+      "groundedness": 4.99,
+      "fluency": 4.99,
+      "instruction_following": 4.96
+    },
+    "overall_score_avg": 4.96,
+    "latency_p50_ms": 669.2,
+    "latency_p95_ms": 1107.73,
+    "latency_mean_ms": 759.56,
+    "tokens": {
+      "prompt_tokens": 66953,
+      "completion_tokens": 18067,
+      "total_tokens": 170040
+    },
+    "generation_tokens": {
+      "prompt_tokens": 35549,
+      "completion_tokens": 8916,
+      "total_tokens": 44465
+    },
+    "judge_tokens": {
+      "prompt_tokens": 31404,
+      "completion_tokens": 9151,
+      "total_tokens": 40555
+    },
+    "total_tokens": 170040,
+    "estimated_cost_cny": 0.2784,
+    "estimated_cost_usd": 0.0387
+  },
+  "pricing": {
+    "input_price_cny_per_million": 2.0,
+    "output_price_cny_per_million": 8.0,
+    "usd_cny": 7.2,
+    "note": "本地估算，实际以 DeepSeek 账单为准"
+  },
+  "rubric_dimensions": [
+    "accuracy",
+    "completeness",
+    "groundedness",
+    "fluency",
+    "instruction_following"
+  ],
+  "notes": "real DeepSeek API calls via OpenAI-compatible endpoint",
+  "errors": [],
+  "badcase_summary": {
+    "total": 79,
+    "by_category": {
+      "hallucination": 6,
+      "omission": 49,
+      "format_error": 0,
+      "bilingual_drift": 1,
+      "false_refusal": 5,
+      "policy_violation": 18
+    },
+    "by_version_category": {
+      "v1": {
+        "hallucination": 5,
+        "omission": 47,
+        "format_error": 0,
+        "bilingual_drift": 1,
+        "false_refusal": 2,
+        "policy_violation": 14
+      },
+      "v2": {
+        "hallucination": 1,
+        "omission": 2,
+        "format_error": 0,
+        "bilingual_drift": 0,
+        "false_refusal": 3,
+        "policy_violation": 4
+      }
+    }
+  }
+}

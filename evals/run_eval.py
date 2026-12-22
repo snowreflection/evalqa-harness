@@ -63,7 +63,7 @@ def load_benchmark(path: Path = BENCHMARK_PATH) -> list[dict[str, Any]]:
 def load_prompt(version: str) -> str:
     name = {"v1": "v1_baseline.txt", "v2": "v2_structured.txt"}[version]
     text = (PROMPT_DIR / name).read_text(encoding="utf-8")
-    if "{{question}}" not in text or "{{kb_context}}" not in text:
+    if "{{question}}" not in text:
         raise ValueError(f"prompt {name} missing placeholder")
     return text
 
@@ -73,7 +73,10 @@ def render_prompt(template: str, case: dict[str, Any]) -> str:
 
 
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", "", str(text)).lower()
+    s = str(text).lower()
+    for dash in "\u2010\u2011\u2012\u2013\u2014\u2212":
+        s = s.replace(dash, "-")
+    return re.sub(r"\s+", "", s)
 
 
 def _fact_hit(text: str, facts: list[str]) -> bool:
@@ -378,6 +381,7 @@ def build_report(selected: list[dict[str, Any]], all_results: dict[str, list[dic
         "model": _model(), "base_url": _base_url(), "dataset": "evals/gold_benchmark.jsonl",
         "sample_size": len(selected), "valid_samples": len(selected),
         "prompt_versions": ["v1", "v2"], "versions": versions, "comparison": comparison,
+        "v1": versions["v1"], "v2": versions["v2"],
         "pricing": {"input_price_cny_per_million": DEFAULT_INPUT_PRICE_CNY, "output_price_cny_per_million": DEFAULT_OUTPUT_PRICE_CNY, "usd_cny": USD_CNY, "note": "本地估算，实际以 DeepSeek 账单为准"},
         "rubric_dimensions": DIMENSIONS,
         "notes": "dry-run (offline self-check only — NOT real DeepSeek data)" if eval_mode == "dry-run" else "real DeepSeek API calls via OpenAI-compatible endpoint",

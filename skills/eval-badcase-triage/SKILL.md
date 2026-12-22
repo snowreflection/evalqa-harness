@@ -11,7 +11,7 @@ description: DeepSeek Evals 消融与 Bad Case 归因（EvalQA Harness 领域 Sk
 高区分度：expected_facts 是判分锚点，forbidden_claims 是幻觉陷阱；should_refuse 为真假样本对半。
 
 ## 2. Prompt 消融控制变量
-- v1_baseline.txt：朴素无约束 Prompt（只给问题+资料），天然会出现编造、语言漂移、格式不一致。
+- v1_baseline.txt：朴素无约束 Prompt（只给用户问题、不附知识库约束），天然会出现编造、语言漂移、格式不一致。
 - v2_structured.txt：严格依据 kb_context、禁止臆造政策、与用户语言一致、缺失订单号先追问、输出 JSON 字段（answer/language/refused/need_clarification/citations）。
 - 同一模型（DEEPSEEK_MODEL=deepseek-chat）、同一温度、同一评测集，只变 prompt 版本，才叫消融。
 

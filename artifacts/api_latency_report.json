@@ -1,137 +1,137 @@
 {
-  "generated_at": "2026-12-22T19:11:55",
+  "generated_at": "2026-12-22T19:19:49",
   "total_requests": 317,
-  "p50_ms": 17.622,
-  "p95_ms": 33.214,
-  "min_ms": 2.386,
-  "max_ms": 134.642,
-  "mean_ms": 19.007,
+  "p50_ms": 14.181,
+  "p95_ms": 26.124,
+  "min_ms": 1.666,
+  "max_ms": 135.158,
+  "mean_ms": 15.113,
   "by_endpoint": [
     {
       "endpoint": "POST /api/auth/token",
       "count": 118,
-      "p50_ms": 21.071,
-      "p95_ms": 33.105
+      "p50_ms": 17.202,
+      "p95_ms": 26.386
     },
     {
       "endpoint": "GET /api/products",
       "count": 46,
-      "p50_ms": 13.335,
-      "p95_ms": 19.195
+      "p50_ms": 10.176,
+      "p95_ms": 14.786
     },
     {
       "endpoint": "POST /api/tickets",
       "count": 29,
-      "p50_ms": 20.793,
-      "p95_ms": 35.253
+      "p50_ms": 14.471,
+      "p95_ms": 24.401
     },
     {
       "endpoint": "POST /api/ratings",
       "count": 23,
-      "p50_ms": 20.984,
-      "p95_ms": 37.186
+      "p50_ms": 17.895,
+      "p95_ms": 30.747
     },
     {
       "endpoint": "PATCH /api/orders/{id}/status",
       "count": 22,
-      "p50_ms": 16.316,
-      "p95_ms": 32.186
+      "p50_ms": 17.245,
+      "p95_ms": 28.101
     },
     {
       "endpoint": "GET /api/orders/{id}",
       "count": 18,
-      "p50_ms": 12.222,
-      "p95_ms": 19.528
+      "p50_ms": 10.2,
+      "p95_ms": 13.7
     },
     {
       "endpoint": "POST /api/qa/ask",
       "count": 16,
-      "p50_ms": 13.754,
-      "p95_ms": 28.463
+      "p50_ms": 8.126,
+      "p95_ms": 19.035
     },
     {
       "endpoint": "GET /api/tickets",
       "count": 11,
-      "p50_ms": 11.59,
-      "p95_ms": 18.68
+      "p50_ms": 9.48,
+      "p95_ms": 24.5
     },
     {
       "endpoint": "PATCH /api/tickets/{id}",
       "count": 10,
-      "p50_ms": 17.235,
-      "p95_ms": 62.714
+      "p50_ms": 11.899,
+      "p95_ms": 23.254
     },
     {
       "endpoint": "POST /api/admin/tickets/bulk-status",
       "count": 8,
-      "p50_ms": 17.896,
-      "p95_ms": 33.214
+      "p50_ms": 17.28,
+      "p95_ms": 32.941
     },
     {
       "endpoint": "GET /api/products/{id}",
       "count": 3,
-      "p50_ms": 14.281,
-      "p95_ms": 17.976
+      "p50_ms": 8.226,
+      "p95_ms": 12.482
     },
     {
       "endpoint": "GET /api/tickets/{id}",
       "count": 3,
-      "p50_ms": 16.192,
-      "p95_ms": 19.756
+      "p50_ms": 11.157,
+      "p95_ms": 16.651
     },
     {
       "endpoint": "GET /health",
       "count": 2,
-      "p50_ms": 7.748,
-      "p95_ms": 18.552
+      "p50_ms": 9.984,
+      "p95_ms": 12.028
     },
     {
       "endpoint": "GET /api/categories",
       "count": 1,
-      "p50_ms": 9.231,
-      "p95_ms": 9.231
+      "p50_ms": 8.609,
+      "p95_ms": 8.609
     },
     {
       "endpoint": "GET /api/does-not-exist",
       "count": 1,
-      "p50_ms": 2.386,
-      "p95_ms": 2.386
+      "p50_ms": 2.858,
+      "p95_ms": 2.858
     },
     {
       "endpoint": "GET /api/products/-1",
       "count": 1,
-      "p50_ms": 16.048,
-      "p95_ms": 16.048
+      "p50_ms": 7.436,
+      "p95_ms": 7.436
     },
     {
       "endpoint": "GET /api/products/abc",
       "count": 1,
-      "p50_ms": 8.122,
-      "p95_ms": 8.122
+      "p50_ms": 5.478,
+      "p95_ms": 5.478
     },
     {
       "endpoint": "GET /api/ratings",
       "count": 1,
-      "p50_ms": 12.07,
-      "p95_ms": 12.07
+      "p50_ms": 9.901,
+      "p95_ms": 9.901
     },
     {
       "endpoint": "GET /api/ratings/summary",
       "count": 1,
-      "p50_ms": 16.419,
-      "p95_ms": 16.419
+      "p50_ms": 13.474,
+      "p95_ms": 13.474
     },
     {
       "endpoint": "GET /openapi.json",
       "count": 1,
-      "p50_ms": 134.642,
-      "p95_ms": 134.642
+      "p50_ms": 135.158,
+      "p95_ms": 135.158
     },
     {
       "endpoint": "POST /health",
       "count": 1,
-      "p50_ms": 2.594,
-      "p95_ms": 2.594
+      "p50_ms": 1.666,
+      "p95_ms": 1.666
     }
   ]
 }

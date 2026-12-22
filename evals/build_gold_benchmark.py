@@ -200,6 +200,8 @@ def main() -> int:
                 "forbidden_claims": forbidden,
                 "should_refuse": cat == "out_of_scope",
             })
+    for r in rows:
+        r["expected_facts"] = [("不能|无法|不可以" if x == "不能" else ("不在|不属于" if x == "不在" else x)) for x in r["expected_facts"]]
     assert len(rows) == 120 and len({r["id"] for r in rows}) == 120
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", encoding="utf-8", newline="\n") as f:

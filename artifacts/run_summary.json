@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-22T19:12:12+08:00",
+  "generated_at": "2026-12-22T19:20:02+08:00",
   "project": "EvalQA Harness",
   "version": "1.0.0",
-  "overall_status": "FAIL",
+  "overall_status": "PASS",
   "environment": {
     "os": "Windows-10-10.0.26300-SP0",
     "python": "3.11.2",
@@ -28,8 +28,8 @@
     },
     {
       "id": "G4",
-      "name": "DeepSeek Live Evals",
-      "status": "SKIPPED"
+      "name": "DeepSeek Live Evals (eval_mode==live, valid_samples>=100)",
+      "status": "PASS"
     },
     {
       "id": "G5",
@@ -39,6 +39,11 @@
     {
       "id": "G6",
       "name": "安全扫描 (无硬编码密钥 / .env 被忽略)",
+      "status": "PASS"
+    },
+    {
+      "id": "G7",
+      "name": "汇总 run_summary.json",
       "status": "PASS"
     }
   ],
@@ -51,16 +56,16 @@
     "tests_errors": 0,
     "tests_skipped": 0,
     "pass_rate": 100.0,
-    "duration_seconds": 60.976,
-    "api_latency_p50_ms": 17.622,
-    "api_latency_p95_ms": 33.214,
-    "api_latency_mean_ms": 19.007,
+    "duration_seconds": 49.14,
+    "api_latency_p50_ms": 14.181,
+    "api_latency_p95_ms": 26.124,
+    "api_latency_mean_ms": 15.113,
     "api_latency_samples": 317,
     "defects_total": 10,
     "defects_verified": 10
   },
   "data_qc": {
-    "generated_at": "2026-12-22T19:10:45",
+    "generated_at": "2026-12-22T19:18:52",
     "pipeline_version": "1.0.0",
     "raw_file": "artifacts/raw_dataset.csv",
     "cleaned_file": "artifacts/cleaned_dataset.csv",
@@ -95,9 +100,9 @@
     },
     "language_repaired_count": 100,
     "validation_errors_after": 0,
-    "elapsed_seconds": 0.9661,
-    "elapsed_ms": 966.1,
-    "throughput_rows_per_sec": 5382.5,
+    "elapsed_seconds": 0.8046,
+    "elapsed_ms": 804.59,
+    "throughput_rows_per_sec": 6462.9,
     "language_distribution_after": {
       "zh": 2745,
       "en": 1373,
@@ -122,7 +127,7 @@
     }
   },
   "kappa_qc": {
-    "generated_at": "2026-12-22T19:10:48",
+    "generated_at": "2026-12-22T19:18:55",
     "sample_size": 500,
     "sampling": {
       "method": "stratified_by_intent_and_language",
@@ -280,14 +285,147 @@
     },
     "quality_gate": "PASS"
   },
-  "evals": null,
+  "evals": {
+    "eval_mode": "live",
+    "valid_samples": 120,
+    "sample_size": 120,
+    "model": "deepseek-chat",
+    "v1": {
+      "n": 120,
+      "pass_count": 51,
+      "pass_rate": 42.5,
+      "pass_rate_ratio": 0.425,
+      "hallucination_count": 26,
+      "hallucination_rate": 21.67,
+      "refusal_accuracy": 87.5,
+      "language_consistency_rate": 99.17,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 50.83,
+      "dimension_avg": {
+        "accuracy": 3.77,
+        "completeness": 3.7,
+        "groundedness": 3.65,
+        "fluency": 4.94,
+        "instruction_following": 3.84
+      },
+      "overall_score_avg": 3.98,
+      "latency_p50_ms": 597.06,
+      "latency_p95_ms": 1529.34,
+      "latency_mean_ms": 712.76,
+      "tokens": {
+        "prompt_tokens": 37312,
+        "completion_tokens": 13671,
+        "total_tokens": 101966
+      },
+      "generation_tokens": {
+        "prompt_tokens": 5501,
+        "completion_tokens": 3502,
+        "total_tokens": 9003
+      },
+      "judge_tokens": {
+        "prompt_tokens": 31811,
+        "completion_tokens": 10169,
+        "total_tokens": 41980
+      },
+      "total_tokens": 101966,
+      "estimated_cost_cny": 0.184,
+      "estimated_cost_usd": 0.0256
+    },
+    "v2": {
+      "n": 120,
+      "pass_count": 110,
+      "pass_rate": 91.67,
+      "pass_rate_ratio": 0.9167,
+      "hallucination_count": 1,
+      "hallucination_rate": 0.83,
+      "refusal_accuracy": 94.17,
+      "language_consistency_rate": 100.0,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 98.33,
+      "dimension_avg": {
+        "accuracy": 4.96,
+        "completeness": 4.92,
+        "groundedness": 4.99,
+        "fluency": 4.99,
+        "instruction_following": 4.96
+      },
+      "overall_score_avg": 4.96,
+      "latency_p50_ms": 669.2,
+      "latency_p95_ms": 1107.73,
+      "latency_mean_ms": 759.56,
+      "tokens": {
+        "prompt_tokens": 66953,
+        "completion_tokens": 18067,
+        "total_tokens": 170040
+      },
+      "generation_tokens": {
+        "prompt_tokens": 35549,
+        "completion_tokens": 8916,
+        "total_tokens": 44465
+      },
+      "judge_tokens": {
+        "prompt_tokens": 31404,
+        "completion_tokens": 9151,
+        "total_tokens": 40555
+      },
+      "total_tokens": 170040,
+      "estimated_cost_cny": 0.2784,
+      "estimated_cost_usd": 0.0387
+    },
+    "comparison": {
+      "pass_rate_delta_pp": 49.17,
+      "hallucination_rate_delta_pp": -20.84,
+      "overall_score_delta": 0.98,
+      "dimension_avg_delta": {
+        "accuracy": 1.19,
+        "completeness": 1.22,
+        "groundedness": 1.34,
+        "fluency": 0.05,
+        "instruction_following": 1.12
+      },
+      "winner_by_pass_rate": "v2"
+    },
+    "badcase_summary": {
+      "total": 79,
+      "by_category": {
+        "hallucination": 6,
+        "omission": 49,
+        "format_error": 0,
+        "bilingual_drift": 1,
+        "false_refusal": 5,
+        "policy_violation": 18
+      },
+      "by_version_category": {
+        "v1": {
+          "hallucination": 5,
+          "omission": 47,
+          "format_error": 0,
+          "bilingual_drift": 1,
+          "false_refusal": 2,
+          "policy_violation": 14
+        },
+        "v2": {
+          "hallucination": 1,
+          "omission": 2,
+          "format_error": 0,
+          "bilingual_drift": 0,
+          "false_refusal": 3,
+          "policy_violation": 4
+        }
+      }
+    }
+  },
   "screenshots": [
     "artifacts/screenshots/01_app_ui.png",
     "artifacts/screenshots/02_dashboard_qa.png",
     "artifacts/screenshots/03_dashboard_data_qc.png",
     "artifacts/screenshots/04_dashboard_evals.png"
   ],
-  "verify_duration_seconds": 92.16,
-  "gates_passed": 5,
-  "gates_total": 6
+  "evals_summary": {
+    "eval_mode": "live",
+    "valid_samples": 120
+  },
+  "verify_duration_seconds": 74.1,
+  "gates_passed": 7,
+  "gates_total": 7
 }
