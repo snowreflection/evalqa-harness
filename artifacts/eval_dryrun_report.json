@@ -1,0 +1,146 @@
+{
+  "eval_mode": "dry-run",
+  "generated_at": "2026-12-22T19:07:01",
+  "duration_seconds": 0.03,
+  "model": "deepseek-chat",
+  "base_url": "https://api.deepseek.com",
+  "dataset": "evals/gold_benchmark.jsonl",
+  "sample_size": 120,
+  "valid_samples": 120,
+  "prompt_versions": [
+    "v1",
+    "v2"
+  ],
+  "versions": {
+    "v1": {
+      "n": 120,
+      "pass_count": 33,
+      "pass_rate": 27.5,
+      "pass_rate_ratio": 0.275,
+      "hallucination_count": 0,
+      "hallucination_rate": 0.0,
+      "refusal_accuracy": 83.33,
+      "language_consistency_rate": 76.67,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 61.67,
+      "dimension_avg": {
+        "accuracy": 2.83,
+        "completeness": 2.83,
+        "groundedness": 2.83,
+        "fluency": 2.83,
+        "instruction_following": 2.83
+      },
+      "overall_score_avg": 2.83,
+      "latency_p50_ms": 0.0,
+      "latency_p95_ms": 0.0,
+      "latency_mean_ms": 0.0,
+      "tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "generation_tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "judge_tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "total_tokens": 0,
+      "estimated_cost_cny": 0.0,
+      "estimated_cost_usd": 0.0
+    },
+    "v2": {
+      "n": 120,
+      "pass_count": 120,
+      "pass_rate": 100.0,
+      "pass_rate_ratio": 1.0,
+      "hallucination_count": 0,
+      "hallucination_rate": 0.0,
+      "refusal_accuracy": 100.0,
+      "language_consistency_rate": 100.0,
+      "format_compliance_rate": 100.0,
+      "expected_fact_hit_rate": 100.0,
+      "dimension_avg": {
+        "accuracy": 5.0,
+        "completeness": 5.0,
+        "groundedness": 5.0,
+        "fluency": 5.0,
+        "instruction_following": 5.0
+      },
+      "overall_score_avg": 5.0,
+      "latency_p50_ms": 0.0,
+      "latency_p95_ms": 0.0,
+      "latency_mean_ms": 0.0,
+      "tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "generation_tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "judge_tokens": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "total_tokens": 0,
+      "estimated_cost_cny": 0.0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "comparison": {
+    "pass_rate_delta_pp": 72.5,
+    "hallucination_rate_delta_pp": 0.0,
+    "overall_score_delta": 2.17,
+    "dimension_avg_delta": {
+      "accuracy": 2.17,
+      "completeness": 2.17,
+      "groundedness": 2.17,
+      "fluency": 2.17,
+      "instruction_following": 2.17
+    },
+    "winner_by_pass_rate": "v2"
+  },
+  "pricing": {
+    "input_price_cny_per_million": 2.0,
+    "output_price_cny_per_million": 8.0,
+    "usd_cny": 7.2,
+    "note": "本地估算，实际以 DeepSeek 账单为准"
+  },
+  "rubric_dimensions": [
+    "accuracy",
+    "completeness",
+    "groundedness",
+    "fluency",
+    "instruction_following"
+  ],
+  "notes": "dry-run (offline self-check only — NOT real DeepSeek data)",
+  "badcase_summary": {
+    "total": 87,
+    "by_category": {
+      "hallucination": 0,
+      "omission": 42,
+      "format_error": 0,
+      "bilingual_drift": 28,
+      "false_refusal": 0,
+      "policy_violation": 17
+    },
+    "by_version_category": {
+      "v1": {
+        "hallucination": 0,
+        "omission": 42,
+        "format_error": 0,
+        "bilingual_drift": 28,
+        "false_refusal": 0,
+        "policy_violation": 17
+      }
+    }
+  }
+}
