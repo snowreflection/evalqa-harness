@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalqa-harness"
+version = "1.0.0"
+description = "EvalQA Harness — bilingual customer-service QA, data quality control and LLM evaluation platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+  "fastapi>=0.136",
+  "uvicorn>=0.47",
+  "pydantic>=2.13",
+  "httpx>=0.28",
+  "pandas>=3.0",
+  "pytest>=9.0",
+  "pytest-html>=4.2",
+  "playwright>=1.64",
+  "openai>=1.109",
+  "python-dotenv>=1.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "playwright: UI end-to-end tests using a real local server and headless browser",
+  "defect: defect-injection regression tests",
+  "sql: direct SQLite integrity assertions",
+]
+
+[tool.setuptools]
+packages = ["app", "app.services", "data_pipeline", "evals"]
