@@ -1,0 +1,293 @@
+{
+  "generated_at": "2026-12-22T19:12:12+08:00",
+  "project": "EvalQA Harness",
+  "version": "1.0.0",
+  "overall_status": "FAIL",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.2",
+    "python_executable": "D:\\Projects\\evalqa-harness\\.venv\\Scripts\\python.exe",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel"
+  },
+  "gate_results": [
+    {
+      "id": "G1",
+      "name": "仓库结构与 3 个 SKILL.md 完整性",
+      "status": "PASS"
+    },
+    {
+      "id": "G2",
+      "name": "数据清洗 + Kappa 质检实跑",
+      "status": "PASS"
+    },
+    {
+      "id": "G3",
+      "name": "pytest 全量套件 (API + SQL + 缺陷回归 + UI)",
+      "status": "PASS"
+    },
+    {
+      "id": "G4",
+      "name": "DeepSeek Live Evals",
+      "status": "SKIPPED"
+    },
+    {
+      "id": "G5",
+      "name": "dashboard.html + 4 张 1280x800 截图",
+      "status": "PASS"
+    },
+    {
+      "id": "G6",
+      "name": "安全扫描 (无硬编码密钥 / .env 被忽略)",
+      "status": "PASS"
+    }
+  ],
+  "qa": {
+    "catalog_cases": 182,
+    "tests_collected": 204,
+    "tests_total": 204,
+    "tests_passed": 204,
+    "tests_failed": 0,
+    "tests_errors": 0,
+    "tests_skipped": 0,
+    "pass_rate": 100.0,
+    "duration_seconds": 60.976,
+    "api_latency_p50_ms": 17.622,
+    "api_latency_p95_ms": 33.214,
+    "api_latency_mean_ms": 19.007,
+    "api_latency_samples": 317,
+    "defects_total": 10,
+    "defects_verified": 10
+  },
+  "data_qc": {
+    "generated_at": "2026-12-22T19:10:45",
+    "pipeline_version": "1.0.0",
+    "raw_file": "artifacts/raw_dataset.csv",
+    "cleaned_file": "artifacts/cleaned_dataset.csv",
+    "quarantine_file": "artifacts/quarantine.csv",
+    "raw_total": 5200,
+    "cleaned_count": 4580,
+    "cleaned_total": 4580,
+    "quarantined_count": 380,
+    "duplicate_count": 240,
+    "defect_detection_counts": {
+      "duplicate": 240,
+      "missing_required": 150,
+      "invalid_timestamp": 120,
+      "invalid_intent": 110,
+      "pii_unmasked": 250,
+      "control_or_whitespace": 160,
+      "language_mismatch": 100
+    },
+    "defect_detection_total": 1130,
+    "anomaly_rate_before": 21.73,
+    "anomaly_rate_after": 0.0,
+    "anomaly_rate_before_fraction": 0.2173,
+    "anomaly_rate_after_fraction": 0.0,
+    "anomaly_before_rows": 1130,
+    "anomaly_after_rows": 0,
+    "pii_masked_count": 250,
+    "pii_masked_field_count": 750,
+    "repaired_count": 260,
+    "repaired_breakdown": {
+      "language_mismatch": 100,
+      "control_or_whitespace": 160
+    },
+    "language_repaired_count": 100,
+    "validation_errors_after": 0,
+    "elapsed_seconds": 0.9661,
+    "elapsed_ms": 966.1,
+    "throughput_rows_per_sec": 5382.5,
+    "language_distribution_after": {
+      "zh": 2745,
+      "en": 1373,
+      "mixed": 462
+    },
+    "intent_distribution_after": {
+      "account_security": 774,
+      "order_tracking": 773,
+      "payment_billing": 766,
+      "product_inquiry": 759,
+      "complaint_escalation": 755,
+      "refund_return": 753
+    },
+    "after_defect_counts": {
+      "duplicate": 0,
+      "missing_required": 0,
+      "invalid_timestamp": 0,
+      "invalid_intent": 0,
+      "pii_unmasked": 0,
+      "control_or_whitespace": 0,
+      "language_mismatch": 0
+    }
+  },
+  "kappa_qc": {
+    "generated_at": "2026-12-22T19:10:48",
+    "sample_size": 500,
+    "sampling": {
+      "method": "stratified_by_intent_and_language",
+      "seed": 20261223,
+      "population": 4580
+    },
+    "exact_agreement": 0.78,
+    "exact_agreement_pct": 78.0,
+    "cohen_kappa": 0.736,
+    "kappa_interpretation": "substantial",
+    "macro_f1": 0.898,
+    "macro_f1_annotator_b": 0.8379,
+    "annotator_a_accuracy": 0.898,
+    "annotator_b_accuracy": 0.838,
+    "per_class": {
+      "order_tracking": {
+        "precision": 0.9125,
+        "recall": 0.869,
+        "f1": 0.8902,
+        "support": 84
+      },
+      "refund_return": {
+        "precision": 0.9136,
+        "recall": 0.9024,
+        "f1": 0.908,
+        "support": 82
+      },
+      "product_inquiry": {
+        "precision": 0.8736,
+        "recall": 0.9157,
+        "f1": 0.8941,
+        "support": 83
+      },
+      "payment_billing": {
+        "precision": 0.8652,
+        "recall": 0.9277,
+        "f1": 0.8953,
+        "support": 83
+      },
+      "account_security": {
+        "precision": 0.9241,
+        "recall": 0.8588,
+        "f1": 0.8902,
+        "support": 85
+      },
+      "complaint_escalation": {
+        "precision": 0.9048,
+        "recall": 0.9157,
+        "f1": 0.9102,
+        "support": 83
+      }
+    },
+    "per_class_annotator_b": {
+      "order_tracking": {
+        "precision": 0.8824,
+        "recall": 0.8929,
+        "f1": 0.8876,
+        "support": 84
+      },
+      "refund_return": {
+        "precision": 0.8553,
+        "recall": 0.7927,
+        "f1": 0.8228,
+        "support": 82
+      },
+      "product_inquiry": {
+        "precision": 0.8902,
+        "recall": 0.8795,
+        "f1": 0.8848,
+        "support": 83
+      },
+      "payment_billing": {
+        "precision": 0.7882,
+        "recall": 0.8072,
+        "f1": 0.7976,
+        "support": 83
+      },
+      "account_security": {
+        "precision": 0.8072,
+        "recall": 0.7882,
+        "f1": 0.7976,
+        "support": 85
+      },
+      "complaint_escalation": {
+        "precision": 0.809,
+        "recall": 0.8675,
+        "f1": 0.8372,
+        "support": 83
+      }
+    },
+    "confusion_matrix": {
+      "order_tracking": {
+        "order_tracking": 73,
+        "refund_return": 0,
+        "product_inquiry": 11,
+        "payment_billing": 0,
+        "account_security": 0,
+        "complaint_escalation": 0
+      },
+      "refund_return": {
+        "order_tracking": 0,
+        "refund_return": 74,
+        "product_inquiry": 0,
+        "payment_billing": 0,
+        "account_security": 0,
+        "complaint_escalation": 8
+      },
+      "product_inquiry": {
+        "order_tracking": 7,
+        "refund_return": 0,
+        "product_inquiry": 76,
+        "payment_billing": 0,
+        "account_security": 0,
+        "complaint_escalation": 0
+      },
+      "payment_billing": {
+        "order_tracking": 0,
+        "refund_return": 0,
+        "product_inquiry": 0,
+        "payment_billing": 77,
+        "account_security": 6,
+        "complaint_escalation": 0
+      },
+      "account_security": {
+        "order_tracking": 0,
+        "refund_return": 0,
+        "product_inquiry": 0,
+        "payment_billing": 12,
+        "account_security": 73,
+        "complaint_escalation": 0
+      },
+      "complaint_escalation": {
+        "order_tracking": 0,
+        "refund_return": 7,
+        "product_inquiry": 0,
+        "payment_billing": 0,
+        "account_security": 0,
+        "complaint_escalation": 76
+      }
+    },
+    "confusion_matrix_orientation": "rows=gold intent, cols=annotator_a prediction",
+    "disagreement_count": 110,
+    "disagreement_rate": 0.22,
+    "adjudication_queue_count": 110,
+    "adjudication_queue_file": "artifacts/adjudication_queue.csv",
+    "boundary_disagreement_counts": {
+      "boundary:account_security+payment_billing": 44,
+      "boundary:complaint_escalation+refund_return": 35,
+      "boundary:order_tracking+product_inquiry": 31
+    },
+    "cohen_kappa_formula_self_test": {
+      "expected": 0.5,
+      "computed": 0.5,
+      "passed": true
+    },
+    "quality_gate": "PASS"
+  },
+  "evals": null,
+  "screenshots": [
+    "artifacts/screenshots/01_app_ui.png",
+    "artifacts/screenshots/02_dashboard_qa.png",
+    "artifacts/screenshots/03_dashboard_data_qc.png",
+    "artifacts/screenshots/04_dashboard_evals.png"
+  ],
+  "verify_duration_seconds": 92.16,
+  "gates_passed": 5,
+  "gates_total": 6
+}

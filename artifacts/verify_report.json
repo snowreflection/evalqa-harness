@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-22T19:12:13+08:00",
+  "overall_status": "FAIL",
+  "gates": [
+    {
+      "id": "G1",
+      "name": "仓库结构与 3 个 SKILL.md 完整性",
+      "status": "PASS",
+      "details": {
+        "required_files": 39,
+        "missing": [],
+        "skills_ok": true,
+        "catalog_rows": 182,
+        "catalog_ok": true,
+        "bug_reports_10": true
+      }
+    },
+    {
+      "id": "G2",
+      "name": "数据清洗 + Kappa 质检实跑",
+      "status": "PASS",
+      "details": {
+        "steps": {
+          "data_pipeline/generate_raw_data.py": {
+            "returncode": 0,
+            "seconds": 0.7,
+            "tail": "generated 5200 raw records -> D:\\Projects\\evalqa-harness\\artifacts\\raw_dataset.csv\n{\"seed\": 20261222, \"total\": 5200, \"generated_at\": \"2026-12-22T19:10:41\", \"language_distribution\": {\"zh\": 3120, \"en\": 1560, \"mixed\": 520}, \"intent_distribution\": {\"order_tracking\": 867, \"refund_return\": 867, \"product_inquiry\": 867, \"payment_billing\": 867, \"account_security\": 866, \"complaint_escalation\": 866}, \"defect_block_counts\": {\"duplicate_exact\": 180, \"duplicate_near\": 60, \"missing_required\": 150, \"invalid_timestamp\": 120, \"invalid_intent\": 110, \"pii_unmasked\": 250, \"control_or_whitespace\": 160, \"language_mismatch\": 100}, \"defect_rows\": 1130, \"expected_anomaly_rate\": 0.2173}\n"
+          },
+          "data_pipeline/clean_and_validate.py": {
+            "returncode": 0,
+            "seconds": 4.2,
+            "tail": "_count\": 750,\n  \"repaired_count\": 260,\n  \"repaired_breakdown\": {\n    \"language_mismatch\": 100,\n    \"control_or_whitespace\": 160\n  },\n  \"language_repaired_count\": 100,\n  \"validation_errors_after\": 0,\n  \"elapsed_seconds\": 0.9661,\n  \"elapsed_ms\": 966.1,\n  \"throughput_rows_per_sec\": 5382.5,\n  \"language_distribution_after\": {\n    \"zh\": 2745,\n    \"en\": 1373,\n    \"mixed\": 462\n  },\n  \"intent_distribution_after\": {\n    \"account_security\": 774,\n    \"order_tracking\": 773,\n    \"payment_billing\": 766,\n    \"product_inquiry\": 759,\n    \"complaint_escalation\": 755,\n    \"refund_return\": 753\n  },\n  \"after_defect_counts\": {\n    \"duplicate\": 0,\n    \"missing_required\": 0,\n    \"invalid_timestamp\": 0,\n    \"invalid_intent\": 0,\n    \"pii_unmasked\": 0,\n    \"control_or_whitespace\": 0,\n    \"language_mismatch\": 0\n  }\n}\n"
+          },
+          "data_pipeline/kappa_qc.py": {
+            "returncode": 0,
+            "seconds": 3.07,
+            "tail": "{\"sample_size\": 500, \"exact_agreement\": 0.78, \"cohen_kappa\": 0.736, \"macro_f1\": 0.898, \"disagreement_count\": 110, \"kappa_interpretation\": \"substantial\"}\n"
+          }
+        },
+        "raw_total": 5200,
+        "cleaned_count": 4580,
+        "anomaly_rate_before": 21.73,
+        "anomaly_rate_after": 0.0,
+        "quarantined_count": 380,
+        "pii_masked_count": 250,
+        "kappa": 0.736,
+        "macro_f1": 0.898,
+        "sample_size": 500
+      }
+    },
+    {
+      "id": "G3",
+      "name": "pytest 全量套件 (API + SQL + 缺陷回归 + UI)",
+      "status": "PASS",
+      "details": {
+        "returncode": 0,
+        "seconds": 67.18,
+        "stats": {
+          "total": 204,
+          "passed": 204,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "duration_seconds": 60.976
+        },
+        "api_latency_p50_ms": 17.622,
+        "api_latency_p95_ms": 33.214,
+        "api_latency_count": 317,
+        "screenshot_01": true
+      }
+    },
+    {
+      "id": "G4",
+      "name": "DeepSeek Live Evals",
+      "status": "SKIPPED",
+      "details": {
+        "reason": "--skip-live dev"
+      }
+    },
+    {
+      "id": "G5",
+      "name": "dashboard.html + 4 张 1280x800 截图",
+      "status": "PASS",
+      "details": {
+        "returncode": 0,
+        "screenshots": {
+          "01_app_ui.png": {
+            "exists": true,
+            "bytes": 126847,
+            "size": [
+              1280,
+              800
+            ]
+          },
+          "02_dashboard_qa.png": {
+            "exists": true,
+            "bytes": 132652,
+            "size": [
+              1280,
+              800
+            ]
+          },
+          "03_dashboard_data_qc.png": {
+            "exists": true,
+            "bytes": 109370,
+            "size": [
+              1280,
+              800
+            ]
+          },
+          "04_dashboard_evals.png": {
+            "exists": true,
+            "bytes": 91100,
+            "size": [
+              1280,
+              800
+            ]
+          }
+        },
+        "dashboard_bytes": 14259,
+        "tabs_ok": true
+      }
+    },
+    {
+      "id": "G6",
+      "name": "安全扫描 (无硬编码密钥 / .env 被忽略)",
+      "status": "PASS",
+      "details": {
+        "hardcoded_secret_hits": [],
+        "env_in_gitignore": true,
+        "git_check_ignore_env": true,
+        "env_tracked": false,
+        "env_exists": true,
+        "deepseek_key_configured": false
+      }
+    }
+  ]
+}

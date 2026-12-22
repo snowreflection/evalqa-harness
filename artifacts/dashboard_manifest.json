@@ -1,0 +1,20 @@
+{
+  "generated_at": "2026-12-22T19:12:06",
+  "dashboard": "D:\\Projects\\evalqa-harness\\artifacts\\dashboard.html",
+  "bytes": 15423,
+  "tabs": [
+    "qa",
+    "data",
+    "evals"
+  ],
+  "screenshots": [
+    "D:\\Projects\\evalqa-harness\\artifacts\\screenshots\\02_dashboard_qa.png",
+    "D:\\Projects\\evalqa-harness\\artifacts\\screenshots\\03_dashboard_data_qc.png",
+    "D:\\Projects\\evalqa-harness\\artifacts\\screenshots\\04_dashboard_evals.png"
+  ],
+  "data": {
+    "qa_total": 204,
+    "raw_total": 5200,
+    "eval_mode": null
+  }
+}
