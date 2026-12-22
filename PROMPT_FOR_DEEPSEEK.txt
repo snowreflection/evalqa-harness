@@ -1,0 +1,9 @@
+请先完整阅读本目录的 AGENTS.md 和 SPEC.md，然后严格按照 SPEC.md 的阶段 1 至阶段 5，在本目录（D:\Projects\evalqa-harness）端到端实现并跑通整个 EvalQA Harness 项目。
+
+执行要求：
+1. 严格遵守 AGENTS.md 的红线：使用本项目独立 .venv、所有运行指标必须真实实跑（严禁硬编码假数据）、密钥仅从本地 .env 读取且绝不入库。
+2. 阶段 4 运行 DeepSeek Live 消融评测前，先检查根目录 .env 中的 DEEPSEEK_API_KEY 是否已配置：
+   - 若已配置，先跑 --limit 10 冒烟验证，确认解析和评分无误后跑满 120 条（或 100 条）v1 vs v2 真实消融评测；
+   - 若尚未配置，先完成阶段 1、2、3、5 的全部代码与离线校验，然后暂停提示我填入 .env 里的 DEEPSEEK_API_KEY 再继续跑 Live 评测。
+3. 最后必须运行 .\.venv\Scripts\python.exe scripts\verify_harness.py 并确保全部门禁 PASS，产出 artifacts\run_summary.json、artifacts\pytest_report.html、artifacts\dashboard.html、4 张清晰 PNG 截图以及基于真实数据更新的 README.md。
+4. 完成后给我一份精简验收汇总（列出实跑的关键数字和文件位置），不要执行 git push。
