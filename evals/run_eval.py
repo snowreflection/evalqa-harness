@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -405,6 +406,24 @@ def _load_cache() -> tuple[dict[str, dict], dict[str, dict]]:
     return g, j
 
 
+def _cache_key(model: str, pv: str, prompt_template: str, case: dict[str, Any]) -> str:
+    """Include prompt and case content hashes so edits never silently reuse stale cache."""
+    prompt_hash = hashlib.sha256(prompt_template.encode("utf-8")).hexdigest()[:12]
+    case_payload = json.dumps(
+        {
+            "id": case.get("id"),
+            "query": case.get("query"),
+            "category": case.get("category"),
+            "lang": case.get("lang"),
+            "context": case.get("context", ""),
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    case_hash = hashlib.sha256(case_payload.encode("utf-8")).hexdigest()[:8]
+    return f"{model}|{pv}|{prompt_hash}|{case['id']}|{case_hash}"
+
+
 def run_live(limit: int | None, output: Path, badcases_path: Path | None, workers: int = 5) -> int:
     if not _api_key():
         print("ERROR: DEEPSEEK_API_KEY 未配置。请在项目根目录 .env 中填写 DEEPSEEK_API_KEY 后重试。", file=sys.stderr)
@@ -419,7 +438,7 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     tasks = []
     for case in cases:
         for pv in ("v1", "v2"):
-            key = f"{_model()}|{pv}|{case['id']}"
+            key = _cache_key(_model(), pv, templates[pv], case)
             if key in cache_g and cache_g[key].get("raw_response") is not None:
                 continue
             tasks.append((case, pv, key))
@@ -443,7 +462,7 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     jtasks = []
     for case in cases:
         for pv in ("v1", "v2"):
-            key = f"{_model()}|{pv}|{case['id']}"
+            key = _cache_key(_model(), pv, templates[pv], case)
             if key in cache_j and cache_j[key].get("judge"):
                 continue
             g = cache_g.get(key)
@@ -473,7 +492,7 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     badrows: list[dict[str, Any]] = []
     for case in cases:
         for pv in ("v1", "v2"):
-            key = f"{_model()}|{pv}|{case['id']}"
+            key = _cache_key(_model(), pv, templates[pv], case)
             g = cache_g.get(key)
             jr = cache_j.get(key, {})
             raw = g.get("raw_response", "") if g else ""

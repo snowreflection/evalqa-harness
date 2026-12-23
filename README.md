@@ -1,75 +1,64 @@
 # EvalQA Harness
 
-> **中英双语智能客服 · 全链路 QA 自动化 · 数据治理质检 · DeepSeek LLM 消融评测** 的 Agent-First 工程平台
->
-> 所有数字均来自本地真实代码执行（artifacts/run_summary.json 为唯一事实源）· 验证时间：2026-12-22T19:20:02+08:00
+**中英双语客服系统测试实践：接口/SQL/UI 自动化回归 + 模拟数据清洗与一致性分析 + DeepSeek 问答方案对比**
 
-## 1. 项目定位（Agent-First Harness 架构图）
+[![CI](https://github.com/snowreflection/evalqa-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/snowreflection/evalqa-harness/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-2563EB)
+![Tests](https://img.shields.io/badge/Tests-204-blue)
+![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)
 
-EvalQA Harness 面向**中英双语智能客服与知识库问答系统**，把「被测系统 → 自动化 QA → 数据治理 → LLM Evals → 单命令门禁」串成可重复执行的确定性闭环。
+> **开源与数据口径说明**：本项目为 2026 年 12 月完成的个人软件测试与 AI 评测练习项目。开发过程中使用 Codex 与 DeepSeek 辅助编写代码，本人负责需求拆解、测试用例与数据规则设计、运行验收及代码审查。
+> - **数据来源**：`5,200` 条中英双语客服脏数据由 `data_pipeline/generate_raw_data.py`（`seed=20261222`）本地生成，用于演练清洗、脱敏与隔离规则，非真实生产数据。
+> - **标注一致性**：`500` 条一致性分析由 `data_pipeline/kappa_qc.py` 按设定准确率模拟两名标注员的标注分歧，用于演练 Cohen's Kappa、Macro-F1 计算及仲裁队列导出，并非真实人工双盲标注。
+> - **耗时统计**：`317` 次接口耗时采集自 `FastAPI TestClient` 单进程回归测试，**非并发压力测试**。
+> - **评测变量**：120 题 DeepSeek 评测对比的是「直接回答（v1）」与「知识库上下文增强 + 结构化约束（v2）」两套完整回答方案，而非单变量 Prompt 消融。
 
-~~~
-┌────────────────────────────── EvalQA Harness ──────────────────────────────┐
-│  skills/  qa-test-design · data-qc-annotation · eval-badcase-triage        │
-│           （3 个领域 Skill：上下文路由 + 领域规范 + 可执行清单）              │
-│                                                                              │
-│  app/                  FastAPI + SQLite 被测业务系统（6 张表 / 16 个端点）    │
-│      ▲  HTTP / SQL / UI 三路断言                                             │
-│  tests/  test_api_functional · test_sql_integrity · test_defects_regression │
-│          · test_ui_playwright  （≥120 条台账 / 204 个实跑用例）              │
-│                                                                              │
-│  data_pipeline/  5,200 条双语脏数据 → 清洗 → SOP → 500 条双盲 Kappa 质检      │
-│  evals/          120 条 gold benchmark · Prompt v1 vs v2 · LLM-as-a-Judge   │
-│                                                                              │
-│  scripts/verify_harness.py ── 7 道门禁 → artifacts/run_summary.json           │
-│  scripts/build_dashboard.py ── 3 Tab 看板 + 4 张 1280×800 高清截图             │
-│  docs/  test_plan.md · bug_reports.md（10 个 BUG 的企业级缺陷单）             │
-└──────────────────────────────────────────────────────────────────────────────┘
+## 1. 项目结构
+
+~~~text
+app/                  FastAPI + SQLite 中英双语客服演示系统（6 张表 / 16 个接口）
+tests/                182 条用例台账 + 204 项 Pytest（API、SQL 校验、10 类受控缺陷回归、Playwright UI）
+data_pipeline/        模拟脏数据生成 -> Pandas/正则清洗脱敏 -> 标注 SOP -> 模拟双标 Kappa 分析
+evals/                120 条双语基准集 -> 两套回答方案对比（规则校验 + LLM-as-a-Judge + Bad Case 归因）
+scripts/              一键校验脚本 (verify_harness.py) 与结果看板生成 (build_dashboard.py)
+docs/                 测试计划 (test_plan.md) 与 10 份缺陷报告示例 (bug_reports.md)
 ~~~
 
-## 2. 核心实跑指标（与 artifacts/run_summary.json 严格一致）
+## 2. 本机实跑结果（来自 `artifacts/run_summary.json`）
 
-### QA 自动化与缺陷闭环
+### QA 自动化与受控缺陷回归
 
-| 指标 | 实跑值 |
-|---|---:|
-| 测试用例台账（tests/test_cases_catalog.csv） | **182 条** |
-| pytest 实跑用例 | **204 条** |
-| 通过 / 失败 / 错误 / 跳过 | **204 / 0 / 0 / 0** |
-| 通过率 | **100.00%** |
-| 套件耗时 | 49.14 s |
-| 接口实测 P50 / P95 | **14.18 ms / 26.12 ms** |
-| 缺陷闭环（注入复现 + 修复回归） | **10 / 10** |
+| 指标 | 结果 | 说明 |
+|---|---:|---|
+| 用例台账 (`tests/test_cases_catalog.csv`) | **182 条** | 等价类、边界值、状态机、权限与异常场景 |
+| Pytest 自动化用例 | **204 / 204 通过** | API + SQLite 落库校验 + 缺陷回归 + Playwright UI |
+| 本地测试请求耗时 P50 / P95 | 14.2 ms / 26.1 ms | `TestClient` 回归过程采集（317 次请求，非并发压测） |
+| 受控缺陷注入与回归验证 | **10 / 10** | `BUG_INJECT_MODE` 复现失败 -> 关闭后回归通过 |
 
-### 5,200 条双语数据清洗 + 500 条 Kappa 质检
+### 模拟数据清洗与模拟双标一致性分析
 
-| 指标 | 实跑值 |
-|---|---:|
-| 原始数据 | **5,200 条**（zh/en/mixed） |
-| 清洗后有效数据 | **4,580 条** |
-| 异常率（清洗前 → 清洗后） | **21.73% → 0.00%** |
-| 重复条数 / 隔离条数 | 240 / 380 |
-| PII 脱敏 | 250 条 / 750 字段 |
-| 处理耗时 / 吞吐 | 0.805 s / 6,463 rows/s |
-| Kappa 抽检样本 | 500 条 |
-| Exact Agreement / Cohen's Kappa / Macro-F1 | **78.0% / 0.736 / 0.898** |
-| 分歧 / 仲裁队列 | 110 条（adjudication_queue.csv） |
+| 指标 | 结果 | 说明 |
+|---|---:|---|
+| 模拟原始数据 (`generate_raw_data.py`) | **5,200 条** | 中文/英文/中英混排，含重复、缺失、乱码、PII 等噪声 |
+| 清洗后符合规则数据 | **4,580 条** | 去重 240 条、隔离异常 380 条 |
+| PII 脱敏 | 250 条（750 字段） | 手机号、邮箱、证件号掩码处理 |
+| 模拟双人标注抽样 (`kappa_qc.py`) | **500 条** | 程序模拟两路标注分歧，验证统计与仲裁流程 |
+| 一致率 / Cohen's Kappa / Macro-F1 | **78.0% / 0.736 / 0.898** | Macro-F1 为模拟标注员 A 对比参考标签；分歧 110 条写入仲裁队列 |
 
-### DeepSeek Live 消融评测（Prompt v1 vs v2）
+### DeepSeek 120 题两套客服回答方案对比
 
-| 指标 | v1 baseline | v2 structured |
+| 指标 | v1 直接回答 | v2 知识库增强 + 结构化约束 |
 |---|---:|---:|
-| 通过率 | **42.50%** | **91.67%** |
-| 幻觉率 | 21.67% | 0.83% |
-| 5 维均分（总分） | 3.98 | 4.96 |
-| P50 / P95 延迟 (ms) | 597.1 / 1529.3 | 669.2 / 1107.7 |
-| 总 Token | 101,966 | 170,040 |
-| 估算成本 (¥) | 0.1840 | 0.2784 |
+| 综合通过率 | **42.5%** | **91.7%** |
+| 模型判定幻觉率 | 21.7% | 0.8% |
+| 5 维均分 | 3.98 / 5 | 4.96 / 5 |
+| 单请求延迟 P50 / P95 (ms) | 597.1 / 1529.3 | 669.2 / 1107.7 |
+| 总 Token / 估算费用 | 101,966 / ¥0.18 | 170,040 / ¥0.28 |
 
-- **eval_mode**：live ｜ **有效样本**：120 条 ｜ **模型**：deepseek-chat
-- **通过率提升**：+49.17 pp ｜ **幻觉率变化**：-20.84 pp ｜ **总分差**：+0.98
+- **有效样本**：120 条（中文/英文/混合技术/政策陷阱/缺订单号/越界拒答各 20 条）｜ **模型**：`deepseek-chat`
+- **缓存改进**：`evals/run_eval.py` 缓存键已包含 Prompt 模板内容与样本内容的 SHA-256 哈希，避免修改 Prompt 后误复用旧缓存。
 
-| 5 维 Rubric | v1 | v2 | Δ |
+| 5 维评分 | v1 | v2 | 差值 |
 |---|---:|---:|---:|
 | accuracy | 3.77 | 4.96 | +1.19 |
 | completeness | 3.70 | 4.92 | +1.22 |
@@ -77,83 +66,54 @@ EvalQA Harness 面向**中英双语智能客服与知识库问答系统**，把�
 | fluency | 4.94 | 4.99 | +0.05 |
 | instruction_following | 3.84 | 4.96 | +1.12 |
 
-> 数据口径：全部由 artifacts/run_summary.json、data_qc_report.json、kappa_qc_report.json、eval_live_report.json 直接生成；README 不手写数字。
-
-## 3. 三大模块亮点
-
-1. **QA 自动化与 10 个企业级缺陷闭环**
-   - tests/test_cases_catalog.csv：182 条结构化用例（等价类、边界值、状态机、幂等、鉴权、双语、SQL、UI）；
-   - pytest 实跑 204 条、100.00% PASS，覆盖 16 个 API 端点；
-   - 10 个 BUG-01..BUG-10 均用 BUG_INJECT_MODE=<bug_id> 受控注入复现失败，关闭注入后生产回归通过（见 docs/bug_reports.md）；
-   - Playwright 无头 UI 端到端回归 + 真实 1280×800 截图；conftest.TimedClient 用 perf_counter 实测接口耗时 P50/P95。
-2. **数据治理 + 标注 SOP + Kappa 质检**
-   - 5,200 条中英双语原始脏数据（seed=20261222）含 7 类真实噪声；清洗后 4,580 条、异常率 21.73% → 0.00%；PII 脱敏、隔离区可追溯；
-   - 完整中英双语 data_pipeline/annotation_sop.md（意图边界、翻译忠实度、幻觉判定、5 维 Rubric）；
-   - 500 条分层双盲抽检：Exact Agreement 78.0%、Cohen's Kappa 0.736、Macro-F1 0.898，分歧 110 条进入仲裁队列。
-3. **DeepSeek Live 消融评测 + Bad Case 归因**
-   - 120 条 gold_benchmark（zh_standard / en_standard / mixed_tech / policy_trap / missing_order / out_of_scope 各 20）；
-   - v1 baseline vs v2 structured 真实双向消融，两层评测（确定性规则 + DeepSeek LLM-as-a-Judge 5 维打分）；
-   - 6 类 Bad Case 归因（hallucination / omission / format_error / bilingual_drift / false_refusal / policy_violation）+ 断点续跑缓存 + 并发限流重试。
-
-## 4. 一键本地运行与验证
+## 3. 本地运行
 
 ~~~powershell
-# 1) 克隆后创建项目独立虚拟环境（Windows）
+# 1) 创建独立虚拟环境并安装依赖
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m playwright install chromium
 
-# 2) 配置本地密钥（.env 已被 .gitignore 忽略，绝不入库）
-Copy-Item .env.example .env
-#    编辑 .env -> DEEPSEEK_API_KEY=...
-
-# 3) 一行确定性门禁（结构/数据/pytest/Live Eval/Dashboard/安全/汇总 全部门禁 PASS）
-.\.venv\Scripts\python.exe scriptserify_harness.py
-~~~
-
-verify_harness.py 的门禁顺序：G1 仓库结构与 3 个 SKILL.md → G2 数据清洗 + Kappa 实跑 → G3 pytest 全量套件
-→ G4 DeepSeek Live Evals（eval_mode==live、valid_samples>=100）→ G5 dashboard + 4 张 1280×800 截图
-→ G6 安全扫描（无硬编码 sk- 密钥、.env 已忽略）→ G7 汇总 artifacts/run_summary.json。
-退出码 0 仅在全部 PASS 时返回。
-
-单独运行某分模块：
-~~~powershell
+# 2) 运行模拟数据清洗与一致性分析
 .\.venv\Scripts\python.exe data_pipeline\generate_raw_data.py
 .\.venv\Scripts\python.exe data_pipeline\clean_and_validate.py
 .\.venv\Scripts\python.exe data_pipeline\kappa_qc.py
-.\.venv\Scripts\python.exe evalsun_eval.py --mode live --limit 10   # 冒烟
-.\.venv\Scripts\python.exe evalsun_eval.py --mode live              # 120 条全量
+
+# 3) 运行离线自动化测试（API + SQL + 10 类受控缺陷回归 + Playwright UI）
 .\.venv\Scripts\python.exe -m pytest tests -q --html=artifacts\pytest_report.html --self-contained-html
-.\.venv\Scripts\python.exe scriptsuild_dashboard.py
+
+# 4) 如需重跑 DeepSeek 评测（可选，需在 .env 配置 DEEPSEEK_API_KEY）
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe evals\run_eval.py --mode live --limit 10   # 10 题冒烟
+.\.venv\Scripts\python.exe scripts\build_dashboard.py
+.\.venv\Scripts\python.exe scripts\verify_harness.py
 ~~~
 
-## 5. 产物截图预览
+## 4. 界面与报告预览
 
 | 画面 | 说明 |
 |---|---|
-| ![01_app_ui](artifacts/screenshots/01_app_ui.png) | 01 · 双语客服测试工作台（搜索 / 工单 / 评分 / 问答调试） |
-| ![02_dashboard_qa](artifacts/screenshots/02_dashboard_qa.png) | 02 · 看板：QA 自动化与 10 缺陷闭环 |
-| ![03_dashboard_data_qc](artifacts/screenshots/03_dashboard_data_qc.png) | 03 · 看板：5,200 条数据清洗与 500 条 Kappa 质检 |
-| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 看板：DeepSeek Prompt v1 vs v2 消融评测与 Bad Case |
+| ![01_app_ui](artifacts/screenshots/01_app_ui.png) | 01 · 双语客服测试页面（检索 / 工单 / 评分 / 问答调试） |
+| ![02_dashboard_qa](artifacts/screenshots/02_dashboard_qa.png) | 02 · 测试结果看板（204 项用例与 10 类受控缺陷回归） |
+| ![03_dashboard_data_qc](artifacts/screenshots/03_dashboard_data_qc.png) | 03 · 模拟数据清洗与模拟双标 Kappa 分析看板 |
+| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 120 题两套方案对比与 Bad Case 归因看板 |
 
-## 6. 产物清单
+## 5. 主要产出文件
 
 ~~~text
-artifacts/run_summary.json        全量实跑指标唯一事实源（含时间戳与环境）
-artifacts/pytest_report.html      pytest-html 真实测试报告（self-contained）
-artifacts/dashboard.html          自包含单文件交互式看板（3 Tab，原生内联 SVG）
-artifacts/data_qc_report.json      清洗前后明细统计
-artifacts/kappa_qc_report.json     双盲质检与分歧仲裁统计
-artifacts/eval_live_report.json    DeepSeek Live 消融评测结果（v1 vs v2）
-artifacts/badcases.csv             Bad Case 归因清单
-artifacts/screenshots/             4 张 1280×800 高清 PNG 截图
-docs/test_plan.md                  测试计划与策略
-docs/bug_reports.md                10 份标准企业级缺陷单
+artifacts/run_summary.json        汇总实跑指标（含时间戳与环境）
+artifacts/pytest_report.html      Pytest HTML 测试报告
+artifacts/dashboard.html          本地单文件交互看板
+artifacts/data_qc_report.json     模拟数据清洗统计
+artifacts/kappa_qc_report.json    模拟双标 Kappa 与分歧仲裁统计
+artifacts/eval_live_report.json   120 题 DeepSeek 方案对比报告
+artifacts/badcases.csv            Bad Case 归因明细
+docs/test_plan.md                 测试计划
+docs/bug_reports.md               10 份受控缺陷报告示例
 ~~~
 
-## 7. 工程纪律
+## 6. 安全与许可
 
-- **零伪造**：以上全部数字均由脚本在本地现场计算，绝不硬编码；重跑 verify_harness.py 可复现。
-- **密钥安全**：DEEPSEEK_API_KEY 仅从 .env / 环境变量读取；.env 在 .gitignore，仓库只留 .env.example；无硬编码 sk- 密钥。
-- **虚拟环境隔离**：依赖仅安装于项目独立 .venv；所有 SQL 使用 ? 参数化；API 入参由 Pydantic v2 严格校验；全部动态文本 textContent 渲染。
-- **Windows 兼容**：pathlib.Path + 显式 UTF-8；不依赖 POSIX 命令。
+- `DEEPSEEK_API_KEY` 仅从 `.env` 或环境变量读取，`.env` 已在 `.gitignore` 中忽略，仓库仅保留 `.env.example`。
+- 所有 SQL 使用参数化查询，动态文本使用 `textContent` 渲染；项目采用 MIT License（见 `LICENSE`）。
 
