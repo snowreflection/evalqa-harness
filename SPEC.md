@@ -1,20 +1,19 @@
-# EvalQA Harness — 完整工程规格书（给 DeepSeek Coding Agent 执行）
+# EvalQA Harness — 工程规格与验收标准
 
-> **执行环境**：Windows + PowerShell 5.1 + Python 3.11（已安装）+ Git 2.54  
-> **工作目录**：`D:\Projects\evalqa-harness`  
-> **配套规则**：先读取同目录 `AGENTS.md`，全程遵守其中的零伪造、`.venv` 隔离、密钥安全与确定性验证闭环要求。
+> 个人、非生产环境的中英双语客服 QA 与 LLM 评测实践。Python 3.11；Windows 与 GitHub Actions Linux 均支持。使用 AI 辅助开发，版本历史保留原始规格。所有测量结果以对应运行产物及日期为准。
+> 数据及标注是程序模拟；DeepSeek live 是对照方案实验而非生产 SLA 或单变量消融。详细口径见 README 和 docs/evaluation_notes.md。
 
 ---
 
 ## 一、项目总览与核心架构
 
-构建一个端到端可运行、结构专业、可直接开源至 GitHub 的项目 **EvalQA Harness**，包含五大联动模块：
+项目定位：端到端可运行的学习与验证项目 **EvalQA Harness**，包含五大联动模块：
 
 ```text
 evalqa-harness/
-├── AGENTS.md                         # 已就绪：Agent-First 顶层护栏与门禁规则
+├── AGENTS.md                         # 贡献者工程护栏与门禁规则
 ├── SPEC.md                           # 本文件：完整规格与验收标准
-├── README.md                         # 最终生成：基于真实运行数据的开源展示页
+├── README.md                         # 基于运行产物的项目说明
 ├── .gitignore                        # 忽略 .venv/、.env、__pycache__/、*.db、.pytest_cache/
 ├── .env.example                      # DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_MODEL
 ├── pyproject.toml                    # 项目元数据与依赖清单
@@ -40,8 +39,8 @@ evalqa-harness/
 │   ├── generate_raw_data.py          # 确定性随机种子生成 5,200 条含真实噪声的中英双语原始工单/问答数据
 │   ├── clean_and_validate.py         # Pandas + 正则 + Schema 清洗、去重、PII 脱敏、隔离区与入库
 │   ├── annotation_sop.md             # 完整的中英双语标注规范与质检 Rubric（含正反例）
-│   └── kappa_qc.py                   # 500 条抽检双盲交叉复核（Exact Agreement / Macro-F1 / Cohen's Kappa + 仲裁队列）
-├── evals/                            # 模块 4：DeepSeek API 真实消融评测 + LLM-as-a-Judge + Bad Case 归因
+│   └── kappa_qc.py                   # 500 条程序模拟双标复核（Exact Agreement / Macro-F1 / Cohen's Kappa + 仲裁队列）
+├── evals/                            # 模块 4：DeepSeek API 两种回答方案对比 + LLM-as-a-Judge + Bad Case 归因
 │   ├── __init__.py
 │   ├── prompts/
 │   │   ├── v1_baseline.txt           # 朴素基线 Prompt
@@ -62,19 +61,19 @@ evalqa-harness/
 ├── scripts/
 │   ├── verify_harness.py             # 核心：单命令确定性验证门禁，统一汇总实跑结果到 artifacts/run_summary.json
 │   └── build_dashboard.py            # 核心：基于真实运行产物生成交互式可视化报告 artifacts/dashboard.html + 截图
-└── artifacts/                        # 运行自动生成的验收产物（供后续制作简历与作品集直接核验）
+└── artifacts/                        # 运行自动生成的验收产物（供结果追溯和问题复现）
     ├── run_summary.json              # 全量真实指标汇总（必须包含时间戳、环境与每一项实跑数据）
     ├── pytest_report.html            # pytest-html 生成的真实测试报告
     ├── dashboard.html                # 自包含单文件可视化看板（QA + 数据清洗 + Kappa 质检 + DeepSeek Evals）
     ├── data_qc_report.json           # 清洗前后明细统计
-    ├── kappa_qc_report.json          # 双盲质检与分歧仲裁统计
-    ├── eval_live_report.json         # DeepSeek API 真实消融评测结果（v1 vs v2）
+    ├── kappa_qc_report.json          # 模拟双标质检与分歧仲裁统计
+    ├── eval_live_report.json         # DeepSeek API 两种回答方案对比结果（v1 vs v2）
     ├── badcases.csv                  # 归因后的 Bad Case 清单
     └── screenshots/                  # Playwright 截取的高清 1280x800 演示截图（至少 4 张）
         ├── 01_app_ui.png             # 客服演示工作台界面
         ├── 02_dashboard_qa.png       # 看板：QA 自动化与缺陷闭环视图
         ├── 03_dashboard_data_qc.png  # 看板：5,200 条数据清洗与 Kappa 质检视图
-        └── 04_dashboard_evals.png    # 看板：DeepSeek Prompt v1 vs v2 消融评测与 Bad Case 视图
+        └── 04_dashboard_evals.png    # 看板：DeepSeek v1 vs v2 方案评测与 Bad Case 视图
 ```
 
 ---
@@ -102,13 +101,13 @@ evalqa-harness/
   8. `GET /api/tickets` & `PATCH /api/tickets/{ticket_id}`：查询与更新工单状态（需鉴权）。
   9. `POST /api/ratings`：提交服务/商品评分（`score` 严格 `1..5` 整数，同一用户同目标重复评分执行幂等更新并校验数据库总行数不变）。
   10. `POST /api/qa/ask`：中英双语智能客服问答，支持 `prompt_version`（`v1` / `v2`）与 `mode`（`live` 调 DeepSeek API / `mock` 本地基于 `kb_articles` 的确定性规则回复），返回答案、引用知识条目 ID、延迟毫秒数与 Token 用量。
-- **演示前端 `app/static/index.html`**：清爽专业，无外部 CDN 依赖（防离线白屏），支持交互测试商品搜索、创建工单、评分提交、双语客服问答调试，全部采用安全 DOM 渲染（无 XSS 风险）。
+- **演示前端 `app/static/index.html`**：不依赖外部 CDN，支持交互测试商品搜索、创建工单、评分提交、双语客服问答调试，全部采用安全 DOM 渲染（降低 XSS 风险，不能替代安全测试）。
 
 ### 模块 2：全链路 QA 自动化测试与 10 个缺陷闭环
 - **`tests/test_cases_catalog.csv`**：编写 **≥ 120 条** 结构化测试用例，字段含：`case_id, module, technique, title, input_summary, expected_http, expected_db_state, priority, automated`。覆盖等价类划分、边界值、状态机流转、异常输入、幂等性、鉴权、双语编码、SQL 一致性与 UI 交互。
 - **Pytest 自动化套件（实跑收集并执行 ≥ 120 条测试项）**：
   - `test_api_functional.py`：用 `@pytest.mark.parametrize` 覆盖全部 10+ 接口的正常流、边界值、非法参数、鉴权缺失/越权、特殊字符/中英混排搜索。记录每个接口的真实响应耗时并计算 P50 / P95。
-  - `test_sql_integrity.py`：接口调用后直接查 SQLite 断言行数变化、字段值、幂等更新与异常事务回滚（证明越界请求绝不会污染数据库）。
+  - `test_sql_integrity.py`：接口调用后直接查 SQLite 断言行数变化、字段值、幂等更新与异常事务回滚（验证已测试的越界请求不污染数据库）。
   - `test_defects_regression.py` + `docs/bug_reports.md`：实现并验证 **10 个典型企业缺陷**（通过受控环境变量 `BUG_INJECT_MODE=<bug_id>` 仅在回归验证测试中复现，默认关闭）：
     - `BUG-01`：工单重复提交未校验幂等键导致重复入库
     - `BUG-02`：搜索接口未转义 `%` / `_` 导致通配符误匹配全表
@@ -127,29 +126,29 @@ evalqa-harness/
 ### 模块 3：5,200+ 中英双语脏数据清洗与标注质检（SOP + Kappa）
 - **`data_pipeline/generate_raw_data.py`**：
   - 使用固定随机种子（如 `seed=20261222`）生成 **5,200 条** 中英双语电商客服对话与工单原始数据（覆盖 6 大高频意图：`order_tracking`、`refund_return`、`product_inquiry`、`payment_billing`、`account_security`、`complaint_escalation`，中文约 60%、英文约 30%、中英混排约 10%）。
-  - 真实注入多类脏数据缺陷（目标原始异常率约 16%–22%）：完全重复/近重复记录、缺失必填字段、损坏时间戳、非法意图标签、未脱敏手机号/邮箱/身份证或订单敏感串、不可见控制字符与前后空白污染、语言标签与文本不匹配。
+  - 在模拟数据中注入多类脏数据缺陷（目标原始异常率约 16%–22%）：完全重复/近重复记录、缺失必填字段、损坏时间戳、非法意图标签、未脱敏手机号/邮箱/身份证或订单敏感串、不可见控制字符与前后空白污染、语言标签与文本不匹配。
 - **`data_pipeline/clean_and_validate.py`**：
   - 使用 `Pandas` + 正则 + Schema 校验实现自动化清洗管线：空白与编码规整、按业务主键去重、PII 正则脱敏（手机号 `138****1234`、邮箱掩码等）、日期标准化、可修复字段补齐与不可修复坏行隔离至 `artifacts/quarantine.csv`、清洗后高质量数据写入 `artifacts/cleaned_dataset.csv` 与 SQLite。
   - 输出真实统计 `artifacts/data_qc_report.json`（原始条数、重复条数、各类缺陷检出数、PII 脱敏数、隔离条数、清洗后有效条数、异常率对比、处理耗时与吞吐量 rows/s）。
 - **`data_pipeline/annotation_sop.md`**：
   - 编写专业、可执行的中英双语标注与质检规范（意图定义边界、易混意图判定规则、中英翻译忠实度标准、大模型幻觉判定标准、5 维回复评分 Rubric 1–5 分细则）。
 - **`data_pipeline/kappa_qc.py`**：
-  - 从清洗后数据中分层抽样 **500 条** 双语样本，构建双标注员（Annotator A / Annotator B）+ 黄金参考标签的交叉复核流水线（真实模拟易混边界如 `refund_return` vs `complaint_escalation` 的分歧）。
+  - 从清洗后数据中分层抽样 **500 条** 双语样本，模拟两路标注员（Annotator A / Annotator B）+ 黄金参考标签的交叉复核流水线，非人工双盲标注（真实模拟易混边界如 `refund_return` vs `complaint_escalation` 的分歧）。
   - 精确计算并输出 `artifacts/kappa_qc_report.json`：**总体一致率（Exact Agreement）、Cohen's Kappa、各类别 Precision/Recall/Macro-F1、混淆矩阵**，并将全部不一致样本自动导出至 `artifacts/adjudication_queue.csv` 供仲裁复核。
 
-### 模块 4：DeepSeek API 真实消融评测（Prompt v1 vs v2）+ Bad Case 归因
+### 模块 4：DeepSeek API 两种回答方案对比（Prompt v1 vs v2）+ Bad Case 归因
 - **`evals/gold_benchmark.jsonl`**：构建 **120 条** 高区分度中英双语客服评测样本（覆盖：中文标准查询、英文标准查询、中英混排技术/售后问题、超期退款政策陷阱、缺失订单号追问、超范围/防幻觉拒答测试），每条包含 `id, lang, category, query, kb_context, expected_facts, forbidden_claims, should_refuse`。
-- **双版本 Prompt 消融**：
+- **双版本回答方案（非单变量消融）**：
   - `evals/prompts/v1_baseline.txt`：简洁无约束的基线 Prompt（容易出现编造政策、语言飘移、格式不统一或漏答关键条件）。
   - `evals/prompts/v2_structured.txt`：结构化约束 Prompt（严格依据 `kb_context` 回答、禁止臆造政策、要求与用户提问语言一致、缺失订单号时显式追问、明确 JSON/结构化输出字段）。
 - **`evals/run_eval.py`**：
   - 使用标准 OpenAI SDK 兼容接口接入 DeepSeek（读取 `.env` 中的 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL=https://api.deepseek.com`、`DEEPSEEK_MODEL=deepseek-chat`）。
-  - 支持并发限流（如 `ThreadPoolExecutor(max_workers=5)` + 指数退避重试，既快又不触发限频）与断点续跑（缓存单条结果，中断重跑不浪费额度）。
+  - 支持有限并发与指数退避重试；生成缓存基于实际请求，裁判缓存单独基于实际答复与评分标准。缓存不保证服务端版本变化时的可重复性。
   - **两层评测（Deterministic Rules + LLM-as-a-Judge）**：
-    1. **确定性规则校验**：输出格式合规、语言一致性检查、禁用臆造词命中（幻觉初筛）、必含关键事实命中、拒答准确率。
+    1. **确定性规则校验**：输出格式合规、语言一致性检查、禁用臆造词命中（幻觉初筛）、必含关键事实命中、拒答状态（v1 词面启发式，v2 严格布尔字段）与语义裁判复核。
     2. **DeepSeek LLM-as-a-Judge 打分**：按 5 维 Rubric（准确性、完整性、合规防幻觉、双语流畅度、指令遵循，各 1–5 分）自动评分并输出结构化错因类别。
   - **Bad Case 归因（`evals/badcase_taxonomy.py`）**：将不达标样本归类为 6 类（`hallucination`、`omission`、`format_error`、`bilingual_drift`、`false_refusal`、`policy_violation`），导出 `artifacts/badcases.csv` 和 `artifacts/eval_live_report.json`（含 v1 vs v2 的总通过率、幻觉率、5 维均分、P50/P95 延迟、总 Token 消耗与估算成本）。
-  - **重要**：开发调试时可先用 `--mode live --limit 10` 小样本验证跑通，确认无误后再跑满 **100–120 条完整 Live 消融评测**（预计消耗极低，仅数毛到几元人民币额度，却能换来极具含金量的真实实测数据）。
+  - `--mode live --limit 10` 默认写独立冒烟报告；完整 live 运行可选，需真实密钥，会产生费用。不得将 dry-run 或已有缓存统计冒充新 live 结果。
 
 ### 模块 5：Harness 单命令门禁 + 交互式看板 + 开源 README
 - **`scripts/verify_harness.py`**：
@@ -165,21 +164,15 @@ evalqa-harness/
   - 读取 `artifacts/*.json` 生成美观、现代、无外链 CDN 依赖的单文件 `artifacts/dashboard.html`（使用原生内联 SVG 图表 + 清晰卡片与表格），包含 3 个可切换标签页：
     - Tab 1：QA 自动化测试、接口耗时分布与 10 个缺陷闭环
     - Tab 2：5,200 条双语数据清洗前后对比与 500 条 Kappa 一致性抽检
-    - Tab 3：DeepSeek API Prompt v1 vs v2 消融评测、5 维雷达/柱状对比与 Bad Case 错因归因
+    - Tab 3：DeepSeek v1 vs v2 方案评测、5 维雷达/柱状对比与 Bad Case 错因归因
 - **`README.md`**：
-  - 面向招聘面试官与技术负责人撰写，结构清晰：项目定位（Agent-First Harness 架构图）→ 核心实跑指标表（全部与 `artifacts/run_summary.json` 严格一致）→ 三大模块亮点 → 一键本地运行与 `verify_harness.py` 验证命令 → 产物截图预览。
+  - README 应记录项目机制、运行方法、实验局限与可追溯产物；数值来自程序统计并与报告一致。
 
 ---
 
-## 三、分阶段执行建议（请按顺序推进）
+## 三、维护与验证顺序
 
-1. **阶段 1（骨架与安全底线）**：建 `.venv`、`.gitignore`、`.env.example`、`pyproject.toml` 和 3 个 `skills/*/SKILL.md`。
-2. **阶段 2（被测系统 + QA 套件）**：实现 `app/`、`tests/`（≥120 用例 + SQL + 10 缺陷注入回归 + Playwright UI）与 `docs/test_plan.md`、`docs/bug_reports.md`，先跑通全绿 pytest。
-3. **阶段 3（数据清洗 + 标注 SOP + Kappa 质检）**：实现并运行 `data_pipeline/`，产生成套 JSON/CSV 质检报告。
-4. **阶段 4（DeepSeek 真实 Evals 消融）**：读取 `.env` 中的 `DEEPSEEK_API_KEY`，先 `--limit 10` 冒烟验证，再跑满 100–120 条 `v1` vs `v2` 真实消融评测与 Bad Case 归因。
-5. **阶段 5（看板、截图、门禁与 README）**：实现 `build_dashboard.py` 与 `verify_harness.py`，跑通零报错，生成全部截图和 `artifacts/run_summary.json`，更新 `README.md` 并完成本地 `git init` 与分阶段提交。
-
----
+离线测试、模拟数据处理与可选收费模型评测分别执行。模型评测改动应保留旧实验口径、补充离线回归，不可将模拟回应冒充实测。独立报告与截图应明确对应版本和日期。
 
 ## 四、最终验收标准（`verify_harness.py` 必须全部 PASS）
 
@@ -188,7 +181,7 @@ evalqa-harness/
 | 测试用例台账与实跑数 | `tests/test_cases_catalog.csv` ≥ 120 条；`pytest` 实跑 ≥ 120 项且 **100% PASS** |
 | 缺陷闭环实证 | 10 个 `BUG-01..BUG-10` 均经注入复现 + 修复回归验证，`docs/bug_reports.md` 完整记录 10 份 |
 | 数据清洗规模与效果 | 原始数据 ≥ 5,000 条（中英双语），清洗后有效数据异常率显著下降，PII 脱敏数与隔离区可追溯 |
-| 标注质检指标 | 500 条抽检完成，产出真实 `Exact Agreement`、`Cohen's Kappa`、`Macro-F1` 与 `adjudication_queue.csv` |
-| DeepSeek Live Evals | `eval_live_report.json` 中 `eval_mode == "live"`，实测样本 ≥ 100 条，真实记录 `v1` vs `v2` 通过率、幻觉率、5 维评分、P50/P95 延迟与 Token 用量 |
+| 标注质检指标 | 500 条程序模拟双标，产出统计 `Exact Agreement`、`Cohen's Kappa`、`Macro-F1` 与 `adjudication_queue.csv` |
+| DeepSeek Live Evals | `eval_live_report.json` 中 `eval_mode == "live"`，实测样本 ≥ 100 条，记录 `v1` vs `v2` 通过率、规则或裁判判定的疑似幻觉比例、5 维评分、P50/P95 延迟与 Token 用量 |
 | Harness 规范与安全 | `AGENTS.md` + 3 个 `SKILL.md` 就绪；`verify_harness.py` 退出码 `0`；无硬编码 `sk-` 密钥，`.env` 已被 `.gitignore` 忽略 |
 | 交付产物完备 | `artifacts/run_summary.json`、`pytest_report.html`、`dashboard.html` 及 4 张非空 PNG 截图全部存在 |

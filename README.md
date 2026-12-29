@@ -4,27 +4,29 @@
 
 [![CI](https://github.com/snowreflection/evalqa-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/snowreflection/evalqa-harness/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-2563EB)
-![Tests](https://img.shields.io/badge/Tests-204-blue)
+![Historical-tests](https://img.shields.io/badge/Historical_tests-204-blue)
 ![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey)
 
 > **开源与数据口径说明**：本项目为 2026 年 12 月完成的个人软件测试与 AI 评测练习项目。开发过程中使用 Codex 与 DeepSeek 辅助编写代码，本人负责需求拆解、测试用例与数据规则设计、运行验收及代码审查。
 > - **数据来源**：`5,200` 条中英双语客服脏数据由 `data_pipeline/generate_raw_data.py`（`seed=20261222`）本地生成，用于演练清洗、脱敏与隔离规则，非真实生产数据。
 > - **标注一致性**：`500` 条一致性分析由 `data_pipeline/kappa_qc.py` 按设定准确率模拟两名标注员的标注分歧，用于演练 Cohen's Kappa、Macro-F1 计算及仲裁队列导出，并非真实人工双盲标注。
 > - **耗时统计**：`317` 次接口耗时采集自 `FastAPI TestClient` 单进程回归测试，**非并发压力测试**。
-> - **评测变量**：120 题 DeepSeek 评测对比的是「直接回答（v1）」与「知识库上下文增强 + 结构化约束（v2）」两套完整回答方案，而非单变量 Prompt 消融。
+> - **评测变量**：120 题 DeepSeek 评测对比的是「直接回答（v1）」与「知识库上下文增强 + 结构化约束（v2）」两套完整回答方案，而非单变量 Prompt 消融。V2 获得基准集直接提供的知识片段，非真实检索测试。生成与裁判使用同一模型；指标为规则与模型判断代理，不代表经人工验证的质量。
 
 ## 1. 项目结构
 
 ~~~text
 app/                  FastAPI + SQLite 中英双语客服演示系统（6 张表 / 16 个接口）
-tests/                182 条用例台账 + 204 项 Pytest（API、SQL 校验、10 类受控缺陷回归、Playwright UI）
+tests/                用例台账 + Pytest（API、SQL 校验、10 类受控缺陷回归、Playwright UI）
 data_pipeline/        模拟脏数据生成 -> Pandas/正则清洗脱敏 -> 标注 SOP -> 模拟双标 Kappa 分析
 evals/                120 条双语基准集 -> 两套回答方案对比（规则校验 + LLM-as-a-Judge + Bad Case 归因）
 scripts/              一键校验脚本 (verify_harness.py) 与结果看板生成 (build_dashboard.py)
 docs/                 测试计划 (test_plan.md) 与 10 份缺陷报告示例 (bug_reports.md)
 ~~~
 
-## 2. 本机实跑结果（来自 `artifacts/run_summary.json`）
+## 2. 已归档运行结果（来自 `artifacts/run_summary.json`）
+
+下表中的测试数量是对应历史测试报告记录，最新回归结果以当前 CI 为准。
 
 ### QA 自动化与受控缺陷回归
 
@@ -50,13 +52,14 @@ docs/                 测试计划 (test_plan.md) 与 10 份缺陷报告示例 (
 | 指标 | v1 直接回答 | v2 知识库增强 + 结构化约束 |
 |---|---:|---:|
 | 综合通过率 | **42.5%** | **91.7%** |
-| 模型判定幻觉率 | 21.7% | 0.8% |
+| 疑似幻觉比例（规则或裁判） | 21.7% | 0.8% |
 | 5 维均分 | 3.98 / 5 | 4.96 / 5 |
 | 单请求延迟 P50 / P95 (ms) | 597.1 / 1529.3 | 669.2 / 1107.7 |
-| 总 Token / 估算费用 | 101,966 / ¥0.18 | 170,040 / ¥0.28 |
+| 总 Token / 估算费用 | 50,983 / ¥0.18 | 85,020 / ¥0.28 |
 
-- **有效样本**：120 条（中文/英文/混合技术/政策陷阱/缺订单号/越界拒答各 20 条）｜ **模型**：`deepseek-chat`
-- **缓存改进**：`evals/run_eval.py` 缓存键已包含 Prompt 模板内容与样本内容的 SHA-256 哈希，避免修改 Prompt 后误复用旧缓存。
+- **实验口径**：2026-12-22 历史运行；2026-12-29 仅重算可追溯 Token 汇总，未重新调用 API。 通过率、疑似幻觉比例、Bad Case 和评分仍为旧规则口径，非修复后重新评估的结果。
+- **报告记录的有效样本**：120 条（中文/英文/混合技术/政策陷阱/缺订单号/越界拒答各 20 条）｜ **模型**：`deepseek-chat`
+- **缓存与拒答规则**：生成缓存按实际请求与知识上下文计算；裁判缓存独立包含实际答复和评分标准。结构化拒答由严格布尔字段与语义裁判配合判断；历史记录及已知误判、修复边界详见 [评测说明](docs/evaluation_notes.md)。
 
 | 5 维评分 | v1 | v2 | 差值 |
 |---|---:|---:|---:|
@@ -84,19 +87,21 @@ python -m venv .venv
 
 # 4) 如需重跑 DeepSeek 评测（可选，需在 .env 配置 DEEPSEEK_API_KEY）
 Copy-Item .env.example .env
-.\.venv\Scripts\python.exe evals\run_eval.py --mode live --limit 10   # 10 题冒烟
+.\.venv\Scripts\python.exe evals\run_eval.py --mode live --limit 10 --output artifacts\eval_smoke_report.json  # 10 题冒烟，独立报告
 .\.venv\Scripts\python.exe scripts\build_dashboard.py
 .\.venv\Scripts\python.exe scripts\verify_harness.py
 ~~~
 
 ## 4. 界面与报告预览
 
+以下 PNG 为历史运行快照，评测截图仍显示旧 Token 汇总；修正数值见本页、JSON 及 [HTML 看板](artifacts/dashboard.html)。
+
 | 画面 | 说明 |
 |---|---|
 | ![01_app_ui](artifacts/screenshots/01_app_ui.png) | 01 · 双语客服测试页面（检索 / 工单 / 评分 / 问答调试） |
 | ![02_dashboard_qa](artifacts/screenshots/02_dashboard_qa.png) | 02 · 测试结果看板（204 项用例与 10 类受控缺陷回归） |
 | ![03_dashboard_data_qc](artifacts/screenshots/03_dashboard_data_qc.png) | 03 · 模拟数据清洗与模拟双标 Kappa 分析看板 |
-| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 120 题两套方案对比与 Bad Case 归因看板 |
+| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 历史 120 题方案对比与 Bad Case 归因（截图未更新） |
 
 ## 5. 主要产出文件
 

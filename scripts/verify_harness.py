@@ -143,8 +143,12 @@ def gate_eval() -> tuple[bool, dict]:
         return False, {"error": "缺少 artifacts/eval_live_report.json — 请先在 .env 配置 DEEPSEEK_API_KEY 并运行 evals/run_eval.py --mode live", "missing_live_report": True}
     vs = ev.get("versions", {})
     ok = (ev.get("eval_mode") == "live" and ev.get("valid_samples", 0) >= 100 and ev.get("sample_size", 0) >= 100
-          and all(v in vs for v in ("v1", "v2")) and (ARTIFACTS / "badcases.csv").exists())
+          and all(v in vs for v in ("v1", "v2")) and (ARTIFACTS / "badcases.csv").exists()
+          and ev.get("valid_samples") == ev.get("sample_size") and ev.get("errors") == []
+          and all(vs[v].get("total_tokens") == vs[v].get("tokens", {}).get("prompt_tokens", -1)
+                  + vs[v].get("tokens", {}).get("completion_tokens", -1) for v in ("v1", "v2")))
     return bool(ok), {"eval_mode": ev.get("eval_mode"), "valid_samples": ev.get("valid_samples"),
+                      "evaluated_with": ev.get("evaluated_with"), "report_revision": ev.get("report_revision"),
                       "model": ev.get("model"),
                       "v1_pass_rate": vs.get("v1", {}).get("pass_rate"), "v2_pass_rate": vs.get("v2", {}).get("pass_rate"),
                       "v1_hallucination_rate": vs.get("v1", {}).get("hallucination_rate"), "v2_hallucination_rate": vs.get("v2", {}).get("hallucination_rate")}
@@ -240,6 +244,7 @@ def build_run_summary(gates: list[dict]) -> dict:
             "eval_mode": ev.get("eval_mode"), "valid_samples": ev.get("valid_samples"), "sample_size": ev.get("sample_size"),
             "model": ev.get("model"), "v1": ev.get("versions", {}).get("v1"), "v2": ev.get("versions", {}).get("v2"),
             "comparison": ev.get("comparison"), "badcase_summary": ev.get("badcase_summary"),
+            "evaluated_with": ev.get("evaluated_with"), "report_revision": ev.get("report_revision"),
         },
         "screenshots": ["artifacts/screenshots/01_app_ui.png", "artifacts/screenshots/02_dashboard_qa.png",
                         "artifacts/screenshots/03_dashboard_data_qc.png", "artifacts/screenshots/04_dashboard_evals.png"],
