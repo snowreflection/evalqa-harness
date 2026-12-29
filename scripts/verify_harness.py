@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""EvalQA Harness single-command deterministic verification gate.
+r"""EvalQA Harness single-command deterministic verification gate.
 
 Run:  .\.venv\Scripts\python.exe scripts\verify_harness.py
 Exit code 0 only when all gates PASS.
@@ -211,7 +211,7 @@ def _defect_verified_count() -> int:
     tcs = ET.parse(p).getroot().findall(".//testcase")
     def ok(sub: str) -> bool:
         ms = [t for t in tcs if sub in (t.get("name") or "")]
-        return bool(ms) and all(t.find("failure") is None and t.find("error") is None for t in ms)
+        return bool(ms) and all(not any(t.find(tag) is not None for tag in ("failure", "error", "skipped")) for t in ms)
     return sum(1 for i in range(1, 11) if ok(f"test_bug_is_reproducible_under_injection[BUG-{i:02d}]") and ok(f"test_bug_is_fixed_in_production[BUG-{i:02d}]"))
 
 

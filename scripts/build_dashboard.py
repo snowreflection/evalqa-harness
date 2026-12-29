@@ -1,4 +1,4 @@
-"""Build the self-contained, interactive EvalQA Harness dashboard and its 3 Playwright screenshots.
+r"""Build the self-contained, interactive EvalQA Harness dashboard and its 3 Playwright screenshots.
 
 Reads only REAL artifacts produced by the pipeline:
   artifacts/pytest_junit.xml, artifacts/api_latency_report.json,
@@ -58,7 +58,7 @@ def _parse_junit() -> dict[str, Any]:
 
     def _ok(test_name_substr: str) -> bool:
         matches = [t for t in tcs if test_name_substr in (t.get("name") or "")]
-        return len(matches) > 0 and all((m.find("failure") is None and m.find("error") is None) for m in matches)
+        return len(matches) > 0 and all(not any(m.find(tag) is not None for tag in ("failure", "error", "skipped")) for m in matches)
 
     defect_ok = []
     for i in range(1, 11):
@@ -165,8 +165,8 @@ def render_html(d: dict[str, Any]) -> str:
     )
 
     if ev:
-        pass_bar = _svg_hbar([("v1 baseline", v1.get("pass_rate", 0), f'{v1.get("pass_rate",0):.1f}%'), ("v2 structured", v2.get("pass_rate", 0), f'{v2.get("pass_rate",0):.1f}%')], width=560, max_value=100, color="#2563eb")
-        hall_bar = _svg_hbar([("v1 baseline", v1.get("hallucination_rate", 0), f'{v1.get("hallucination_rate",0):.1f}%'), ("v2 structured", v2.get("hallucination_rate", 0), f'{v2.get("hallucination_rate",0):.1f}%')], width=560, max_value=max(v1.get("hallucination_rate",0), v2.get("hallucination_rate",0),1), color="#ef4444")
+        pass_bar = _svg_hbar([("v1 直接回答", v1.get("pass_rate", 0), f'{v1.get("pass_rate",0):.1f}%'), ("v2 上下文 + 结构约束", v2.get("pass_rate", 0), f'{v2.get("pass_rate",0):.1f}%')], width=560, max_value=100, color="#2563eb")
+        hall_bar = _svg_hbar([("v1 直接回答", v1.get("hallucination_rate", 0), f'{v1.get("hallucination_rate",0):.1f}%'), ("v2 上下文 + 结构约束", v2.get("hallucination_rate", 0), f'{v2.get("hallucination_rate",0):.1f}%')], width=560, max_value=max(v1.get("hallucination_rate",0), v2.get("hallucination_rate",0),1), color="#ef4444")
         radar = _svg_radar(dim_cn, [("v1", [v1.get("dimension_avg",{}).get(k,0) for k in dims], "#94a3b8"), ("v2", [v2.get("dimension_avg",{}).get(k,0) for k in dims], "#2563eb")], size=310)
         bc = (ev.get("badcase_summary") or {}).get("by_category", {})
         bc_rows = [(k, float(v), str(v)) for k, v in bc.items() if v]
@@ -209,31 +209,31 @@ table{border-collapse:collapse;width:100%;font-size:11px}th{background:#eef2ff;t
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EvalQA Harness · 实跑验收看板</title><style>{css}</style></head>
 <body>
-<header class="top"><div><div class="eyebrow">EVALQA HARNESS · ACCEPTANCE DASHBOARD</div><h1>EvalQA Harness 实跑验收看板</h1></div><div class="stamp">全量指标来自 artifacts/*.json 真实运行产物<br>无外链 · 单文件 · 纯原生 SVG</div></header>
+<header class="top"><div><div class="eyebrow">EVALQA HARNESS · ACCEPTANCE DASHBOARD</div><h1>EvalQA Harness 实跑验收看板</h1></div><div class="stamp">来源：本地测试、模拟数据与存档评测<br>无外链 · 单文件 · 纯原生 SVG</div></header>
 <nav class="tabs" role="tablist">
 <button class="tab active" data-tab="qa" id="tab-qa">01 · QA 自动化与缺陷闭环</button>
-<button class="tab" data-tab="data" id="tab-data">02 · 数据清洗与 Kappa 质检</button>
-<button class="tab" data-tab="evals" id="tab-evals">03 · DeepSeek v1 vs v2 消融评测</button>
+<button class="tab" data-tab="data" id="tab-data">02 · 模拟数据与标注一致性</button>
+<button class="tab" data-tab="evals" id="tab-evals">03 · DeepSeek 两套回答方案</button>
 </nav>
 <main>
 <section class="panel active" id="panel-qa">
 <div class="kpis">
-<div class="kpi"><div class="kv">{qa['total']}</div><div class="kl">实跑 pytest 用例</div><div class="ks">100% PASS · 0 fail</div></div>
+<div class="kpi"><div class="kv">{qa['total']}</div><div class="kl">实跑 pytest 用例</div><div class="ks">失败 {qa['failed']} · 错误 {qa['errors']} · 跳过 {qa['skipped']}</div></div>
 <div class="kpi"><div class="kv">{qa['pass_rate']:.1f}%</div><div class="kl">测试通过率</div><div class="ks">{qa['passed']} / {qa['total']}</div></div>
 <div class="kpi"><div class="kv">{d['catalog']}</div><div class="kl">测试用例台账</div><div class="ks">test_cases_catalog.csv</div></div>
-<div class="kpi"><div class="kv">{lat.get('p50_ms',0):.1f} ms</div><div class="kl">接口延迟 P50</div><div class="ks">真实请求 n={lat.get('total_requests',0)}</div></div>
-<div class="kpi"><div class="kv">{lat.get('p95_ms',0):.1f} ms</div><div class="kl">接口延迟 P95</div><div class="ks">实测响应耗时</div></div>
+<div class="kpi"><div class="kv">{lat.get('p50_ms',0):.1f} ms</div><div class="kl">接口延迟 P50</div><div class="ks">本地 TestClient · n={lat.get('total_requests',0)}</div></div>
+<div class="kpi"><div class="kv">{lat.get('p95_ms',0):.1f} ms</div><div class="kl">接口延迟 P95</div><div class="ks">单进程回归，非并发压测</div></div>
 <div class="kpi"><div class="kv">{qa['defects_closed']} / 10</div><div class="kl">缺陷闭环</div><div class="ks">注入复现 + 修复回归</div></div>
 </div>
 <div class="grid2"><div class="card"><h3>接口 P95 延迟 · Top 8 端点 <span>n={lat.get('total_requests',0)} · P50 {lat.get('p50_ms',0):.1f}ms / P95 {lat.get('p95_ms',0):.1f}ms</span></h3>{_svg_hbar(ep_rows, width=570)}</div>
 <div class="card"><h3>通过率与执行概览 <span>pytest junit 实跑</span></h3>
 <div class="guage"><div class="bigval">{qa['pass_rate']:.1f}%</div><div><div class="midval">{qa['passed']} / {qa['total']} passed</div><div class="footnote">失败 {qa['failed']} · 错误 {qa['errors']} · 跳过 {qa['skipped']}</div><div class="footnote">套件耗时 {qa['duration_seconds']:.1f}s · 台账 {d['catalog']} 条</div><div class="footnote">P50 {lat.get('p50_ms',0):.1f}ms · P95 {lat.get('p95_ms',0):.1f}ms · mean {lat.get('mean_ms',0):.1f}ms</div></div></div>
 <div class="footnote" style="margin-top:8px">覆盖率：API 功能 · SQL 一致性 · 10 缺陷注入回归 · Playwright UI</div></div></div>
-<div class="card"><h3>10 个企业级缺陷 · 注入复现 + 修复回归 <span>BUG_INJECT_MODE 受控开关</span></h3><div class="defects">{defect_cards}</div></div>
+<div class="card"><h3>10 类受控缺陷 · 注入与回归 <span>BUG_INJECT_MODE 受控开关</span></h3><div class="defects">{defect_cards}</div></div>
 </section>
 <section class="panel" id="panel-data">
 <div class="kpis">
-<div class="kpi"><div class="kv">{qc.get('raw_total',0):,}</div><div class="kl">原始条数</div><div class="ks">中英双语 · seed 20261222</div></div>
+<div class="kpi"><div class="kv">{qc.get('raw_total',0):,}</div><div class="kl">原始条数</div><div class="ks">本地生成的中英双语数据</div></div>
 <div class="kpi"><div class="kv">{qc.get('cleaned_count',0):,}</div><div class="kl">清洗后有效</div><div class="ks">raw − 去重 − 隔离</div></div>
 <div class="kpi"><div class="kv">{qc.get('anomaly_rate_before',0):.2f}% → {qc.get('anomaly_rate_after',0):.2f}%</div><div class="kl">异常率</div><div class="ks">清洗前后对比</div></div>
 <div class="kpi"><div class="kv">{qc.get('duplicate_count',0)}</div><div class="kl">重复条数</div><div class="ks">完全+近重复</div></div>
@@ -241,12 +241,13 @@ table{border-collapse:collapse;width:100%;font-size:11px}th{background:#eef2ff;t
 <div class="kpi"><div class="kv">{qc.get('pii_masked_count',0)}</div><div class="kl">PII 脱敏</div><div class="ks">{qc.get('pii_masked_field_count',0)} 字段</div></div>
 </div>
 <div class="grid3"><div class="card"><h3>清洗前缺陷检出 <span>共 {qc.get('defect_detection_total',0)} 缺陷 · {qc.get('anomaly_rate_before',0):.2f}% 异常</span></h3>{_svg_hbar(dq_rows, width=570, max_value=maxd, color='#0f766e')}</div>
-<div class="card"><h3>500 条双盲抽检 · Cohen's Kappa</h3><div class="bigval">{kp.get('cohen_kappa',0):.3f}</div><div class="footnote">{_esc(kp.get('kappa_interpretation',''))} · sample {kp.get('sample_size',0)}</div><div class="midval">Exact {kp.get('exact_agreement_pct',0):.1f}%</div><div class="footnote">Macro-F1 {kp.get('macro_f1',0):.3f} · 分歧 {kp.get('disagreement_count',0)} 条</div></div></div>
-<div class="card"><h3>分层抽检各类别指标 <span>Annotator A vs gold · Macro-F1 {kp.get('macro_f1',0):.3f}</span></h3><table><thead><tr><th>类别</th><th>Precision</th><th>Recall</th><th>F1</th><th>support</th></tr></thead><tbody>{pc_rows}</tbody></table></div>
+<div class="card"><h3>模拟双标一致性 · Cohen's Kappa</h3><div class="bigval">{kp.get('cohen_kappa',0):.3f}</div><div class="footnote">模拟两名标注员 · {kp.get('sample_size',0)} 条，非人工双盲</div><div class="midval">Exact {kp.get('exact_agreement_pct',0):.1f}%</div><div class="footnote">Macro-F1 {kp.get('macro_f1',0):.3f} · 分歧 {kp.get('disagreement_count',0)} 条</div></div></div>
+<div class="card"><h3>分层抽检各类别指标 <span>模拟标注 A vs 参考标签 · Macro-F1 {kp.get('macro_f1',0):.3f}</span></h3><table><thead><tr><th>类别</th><th>Precision</th><th>Recall</th><th>F1</th><th>support</th></tr></thead><tbody>{pc_rows}</tbody></table></div>
 </section>
 <section class="panel" id="panel-evals">
+<p class="footnote">v1 直接回答；v2 额外获得基准集给定的知识片段，并按结构化格式回答。这是方案对比，不能把差异单独归因于 Prompt；生成与评分使用同一模型。</p>
 <div class="kpis">{e_kpis}</div>
-<div class="grid2"><div class="card"><h3>Prompt v1 vs v2 · 通过率对比</h3>{pass_bar}</div><div class="card"><h3>疑似幻觉比例（规则或裁判）对比 · 越低越好</h3>{hall_bar}</div></div>
+<div class="grid2"><div class="card"><h3>两套回答方案 · 通过率对比</h3>{pass_bar}</div><div class="card"><h3>疑似幻觉比例（规则或裁判）对比 · 越低越好</h3>{hall_bar}</div></div>
 <div class="grid3"><div class="card"><h3>五维评分雷达 · v1 vs v2（满分 5）</h3>{radar}</div><div class="card"><h3>Bad Case 错因归因 <span>6 类 · 总 {sum((ev or {}).get('badcase_summary',{}).get('by_category',{}).values())}</span></h3>{bc_svg}<div class="footnote">hallucination / omission / format_error / bilingual_drift / false_refusal / policy_violation</div></div></div>
 <div class="card"><h3>DeepSeek Live 评测明细</h3><div class="footnote">{e_extra}</div></div>
 </section>
@@ -300,9 +301,21 @@ def main() -> int:
     html_text = render_html(d)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html_text, encoding="utf-8")
+    out.write_bytes(html_text.encode("utf-8"))  # stable byte count on Windows and POSIX
     screens = [] if args.no_screenshots else screenshot_dashboard(out)
-    manifest = {"generated_at": __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), "dashboard": str(out), "bytes": out.stat().st_size, "tabs": ["qa", "data", "evals"], "screenshots": screens, "data": {"qa_total": d["qa"]["total"], "raw_total": d["data_qc"].get("raw_total"), "eval_mode": (d["eval"] or {}).get("eval_mode")}}
+    def display_path(path: str | Path) -> str:
+        path = Path(path).resolve()
+        return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
+
+    evaluation = d["eval"] or {}
+    manifest = {
+        "generated_at": __import__("datetime").datetime.now().astimezone().isoformat(timespec="seconds"),
+        "dashboard": display_path(out), "bytes": out.stat().st_size,
+        "tabs": ["qa", "data", "evals"], "screenshots": [display_path(path) for path in screens],
+        "data": {"qa_total": d["qa"]["total"], "raw_total": d["data_qc"].get("raw_total"),
+                 "eval_mode": evaluation.get("eval_mode"), "eval_generated_at": evaluation.get("generated_at")},
+        "evaluation_revision": evaluation.get("report_revision"),
+    }
     (ARTIFACTS / "dashboard_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(manifest, ensure_ascii=False))
     return 0

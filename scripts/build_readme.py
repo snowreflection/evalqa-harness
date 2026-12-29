@@ -101,12 +101,22 @@ docs/                 测试计划 (test_plan.md) 与 10 份缺陷报告示例 (
 |---|---:|---:|---:|
 {dim_table}
 
-## 3. 本地运行
+## 3. 本地运行（Windows PowerShell，仓库根目录）
+
+**只想看演示，不需要 API Key。** 已克隆仓库可先执行 `Start-Process .\\artifacts\\dashboard.html`，离线查阅存档看板。要操作客服页面，运行：
 
 ~~~powershell
-# 1) 创建独立虚拟环境并安装依赖
 python -m venv .venv
 .\\.venv\\Scripts\\python.exe -m pip install -e .
+.\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+~~~
+
+浏览器打开 http://127.0.0.1:8000/ ，搜索“蓝牙”，再在问答区保留 `mock` 模式，输入“退货期限是几天？”。这走本地规则，不调用模型；完成后按 Ctrl+C 停服。
+
+**重跑测试与数据流水线**（可选，先完成上面的依赖安装）：
+
+~~~powershell
+# 1) 安装 UI 测试所用浏览器
 .\\.venv\\Scripts\\python.exe -m playwright install chromium
 
 # 2) 运行模拟数据清洗与一致性分析
@@ -126,14 +136,14 @@ Copy-Item .env.example .env
 
 ## 4. 界面与报告预览
 
-以下 PNG 为历史运行快照，评测截图仍显示旧 Token 汇总；修正数值见本页、JSON 及 [HTML 看板](artifacts/dashboard.html)。
+01 是历史运行的客服页面；02 至 04 用原有报告重新渲染，仅修正说明与显示，不是新一轮实测。可在本地浏览器打开 [HTML 看板](artifacts/dashboard.html) 切换查看。
 
 | 画面 | 说明 |
 |---|---|
 | ![01_app_ui](artifacts/screenshots/01_app_ui.png) | 01 · 双语客服测试页面（检索 / 工单 / 评分 / 问答调试） |
 | ![02_dashboard_qa](artifacts/screenshots/02_dashboard_qa.png) | 02 · 测试结果看板（204 项用例与 10 类受控缺陷回归） |
 | ![03_dashboard_data_qc](artifacts/screenshots/03_dashboard_data_qc.png) | 03 · 模拟数据清洗与模拟双标 Kappa 分析看板 |
-| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 历史 120 题方案对比与 Bad Case 归因（截图未更新） |
+| ![04_dashboard_evals](artifacts/screenshots/04_dashboard_evals.png) | 04 · 历史 120 题回答方案对比与 Bad Case 归因 |
 
 ## 5. 主要产出文件
 

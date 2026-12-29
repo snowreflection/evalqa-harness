@@ -6,12 +6,12 @@
 
 本项目是一个面向 **中英双语智能客服与知识库问答系统** 的 **Agent-First 自动化测试、数据清洗质检与 LLM 评测平台（EvalQA Harness）**，用于同时支撑三类真实工程能力：
 1. **软件测试与 QA 自动化**：接口测试、SQL 落库一致性校验、Playwright UI 端到端回归、典型缺陷复现与闭环记录。
-2. **AI 数据治理与标注质检**：5,000+ 条中英双语原始脏数据清洗、PII 脱敏、中英标注规范（SOP）与双盲一致性（Cohen's Kappa）抽检仲裁。
-3. **LLM Evals 与 Harness 工程闭环**：真实接入 DeepSeek API 完成 Prompt v1/v2 消融对比、LLM-as-a-Judge 多维评分、Bad Case 错因归因，并通过单命令确定性门禁验证全部产物。
+2. **AI 数据治理与标注质检**：5,000+ 条中英双语原始脏数据清洗、PII 脱敏、中英标注规范（SOP）与模拟双标一致性（Cohen's Kappa）分析；没有人工双盲标注。
+3. **LLM Evals 与 Harness 工程闭环**：使用 DeepSeek API 的历史输出对比两套回答方案（v2 同时引入知识片段及结构化约束，不是单变量 Prompt 实验）、LLM-as-a-Judge 多维评分、Bad Case 错因归因，并通过单命令确定性门禁验证全部产物。
 
 ## 2. 强制红线（必须严格执行）
 
-1. **严禁伪造任何运行数据**：`artifacts/run_summary.json`、`artifacts/dashboard.html`、`README.md` 与 `docs/bug_reports.md` 中的全部数字（用例数、通过率、耗时 P50/P95、清洗前后异常率、Kappa 值、DeepSeek 实测准确率/幻觉率/Token 消耗）必须由本地真实代码执行计算得出，禁止手写硬编码假数字。
+1. **严禁伪造任何运行数据**：`artifacts/run_summary.json`、`artifacts/dashboard.html`、`README.md` 与 `docs/bug_reports.md` 中的全部数字（用例数、通过率、耗时 P50/P95、清洗前后异常率、Kappa 值、DeepSeek 规则及裁判通过率/疑似幻觉比例/Token 消耗）必须由本地真实代码执行计算得出，禁止手写硬编码假数字。
 2. **严禁泄露密钥**：`DEEPSEEK_API_KEY` 只能从 `.env` 或环境变量读取，禁止硬编码进任何代码、测试、日志、报告或 README；`.env` 必须在 `.gitignore` 中，且仓库中只能保留不含真实密钥的 `.env.example`。
 3. **虚拟环境隔离**：所有 Python 依赖必须安装在本项目独立虚拟环境 `.venv` 中（`python -m venv .venv`），禁止使用全局 `pip install`。
 4. **基础安全卫生**：
@@ -27,8 +27,8 @@
 | 任务领域 | 对应 Skill 路径 | 职责边界 |
 |---|---|---|
 | 测试用例设计、缺陷构造与接口/UI 回归 | `skills/qa-test-design/SKILL.md` | 等价类/边界值/状态机/异常注入用例规范、SQL 断言、Bug 报告格式 |
-| 数据清洗、标注 SOP 与一致性抽检 | `skills/data-qc-annotation/SKILL.md` | 脏数据治理规则、PII 脱敏规范、双人交叉抽检与 Kappa 仲裁流程 |
-| DeepSeek Evals 消融与 Bad Case 归因 | `skills/eval-badcase-triage/SKILL.md` | Prompt 版本对比、5 维评分 Rubric、错因分类与成本延迟观测 |
+| 数据清洗、标注 SOP 与一致性抽检 | `skills/data-qc-annotation/SKILL.md` | 脏数据治理规则、PII 脱敏规范、模拟双标与 Kappa 仲裁流程 |
+| DeepSeek 回答方案对比与 Bad Case 归因 | `skills/eval-badcase-triage/SKILL.md` | 知识上下文与结构化约束组合对比、5 维评分 Rubric、错因分类与成本延迟观测 |
 
 ## 4. 确定性验证闭环（Verification Loop）
 
