@@ -37,7 +37,7 @@
       "tokens": {
         "prompt_tokens": 37312,
         "completion_tokens": 13671,
-        "total_tokens": 101966
+        "total_tokens": 50983
       },
       "generation_tokens": {
         "prompt_tokens": 5501,
@@ -49,7 +49,7 @@
         "completion_tokens": 10169,
         "total_tokens": 41980
       },
-      "total_tokens": 101966,
+      "total_tokens": 50983,
       "estimated_cost_cny": 0.184,
       "estimated_cost_usd": 0.0256
     },
@@ -78,7 +78,7 @@
       "tokens": {
         "prompt_tokens": 66953,
         "completion_tokens": 18067,
-        "total_tokens": 170040
+        "total_tokens": 85020
       },
       "generation_tokens": {
         "prompt_tokens": 35549,
@@ -90,7 +90,7 @@
         "completion_tokens": 9151,
         "total_tokens": 40555
       },
-      "total_tokens": 170040,
+      "total_tokens": 85020,
       "estimated_cost_cny": 0.2784,
       "estimated_cost_usd": 0.0387
     }
@@ -133,7 +133,7 @@
     "tokens": {
       "prompt_tokens": 37312,
       "completion_tokens": 13671,
-      "total_tokens": 101966
+      "total_tokens": 50983
     },
     "generation_tokens": {
       "prompt_tokens": 5501,
@@ -145,7 +145,7 @@
       "completion_tokens": 10169,
       "total_tokens": 41980
     },
-    "total_tokens": 101966,
+    "total_tokens": 50983,
     "estimated_cost_cny": 0.184,
     "estimated_cost_usd": 0.0256
   },
@@ -174,7 +174,7 @@
     "tokens": {
       "prompt_tokens": 66953,
       "completion_tokens": 18067,
-      "total_tokens": 170040
+      "total_tokens": 85020
     },
     "generation_tokens": {
       "prompt_tokens": 35549,
@@ -186,7 +186,7 @@
       "completion_tokens": 9151,
       "total_tokens": 40555
     },
-    "total_tokens": 170040,
+    "total_tokens": 85020,
     "estimated_cost_cny": 0.2784,
     "estimated_cost_usd": 0.0387
   },
@@ -233,5 +233,14 @@
         "policy_violation": 4
       }
     }
-  }
+  },
+  "report_revision": {
+    "kind": "historical_token_aggregation_correction",
+    "source_commit": "81c38f38a7a2d6b617b2323b6de79a425055621d",
+    "method": "total_tokens = prompt_tokens + completion_tokens",
+    "live_rerun": false,
+    "evaluation_rules": "legacy; pass rates and badcases not recomputed",
+    "correction_date": "2026-12-29"
+  },
+  "evaluated_with": "legacy-refusal-heuristic"
 }

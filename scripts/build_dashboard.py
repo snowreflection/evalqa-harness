@@ -174,11 +174,11 @@ def render_html(d: dict[str, Any]) -> str:
         e_kpis = f'''<div class="kpi"><div class="kv">{_esc(ev.get("eval_mode","").upper())}</div><div class="kl">评测模式</div><div class="ks">DeepSeek Live</div></div>
 <div class="kpi"><div class="kv">{ev.get("valid_samples",0)}</div><div class="kl">有效样本数</div><div class="ks">gold_benchmark 120</div></div>
 <div class="kpi"><div class="kv">{v1.get("pass_rate",0):.1f}% → {v2.get("pass_rate",0):.1f}%</div><div class="kl">通过率 v1 → v2</div><div class="ks">Δ {ev.get("comparison",{}).get("pass_rate_delta_pp",0):+.1f}pp</div></div>
-<div class="kpi"><div class="kv">{v1.get("hallucination_rate",0):.1f}% → {v2.get("hallucination_rate",0):.1f}%</div><div class="kl">幻觉率</div><div class="ks">Δ {ev.get("comparison",{}).get("hallucination_rate_delta_pp",0):+.1f}pp</div></div>
+<div class="kpi"><div class="kv">{v1.get("hallucination_rate",0):.1f}% → {v2.get("hallucination_rate",0):.1f}%</div><div class="kl">疑似幻觉比例（规则或裁判）</div><div class="ks">Δ {ev.get("comparison",{}).get("hallucination_rate_delta_pp",0):+.1f}pp</div></div>
 <div class="kpi"><div class="kv">{v1.get("overall_score_avg",0):.2f} → {v2.get("overall_score_avg",0):.2f}</div><div class="kl">5 维平均分</div><div class="ks">满分 5</div></div>
 <div class="kpi"><div class="kv">{(v1.get("total_tokens",0)+v2.get("total_tokens",0)):,}</div><div class="kl">总 Token（双版本）</div><div class="ks">估算 ¥{v1.get("estimated_cost_cny",0)+v2.get("estimated_cost_cny",0):.2f}</div></div>'''
         e_lat = f'{v1.get("latency_p50_ms",0):.0f} / {v1.get("latency_p95_ms",0):.0f} ms · v2 {v2.get("latency_p50_ms",0):.0f} / {v2.get("latency_p95_ms",0):.0f} ms'
-        e_extra = f'<div class="footnote">v1 总分 {v1.get("overall_score_avg",0):.2f} → v2 总分 {v2.get("overall_score_avg",0):.2f} · 延迟 P50/P95：{e_lat} · Token v1 {v1.get("total_tokens",0):,} / v2 {v2.get("total_tokens",0):,} · 估算成本 ¥{v1.get("estimated_cost_cny",0)+v2.get("estimated_cost_cny",0):.2f}</div>'
+        e_extra = f'<div class="footnote">{_esc("历史评测：Token 已重算，其他指标为旧规则，不代表修复后重新评估" if (ev.get("report_revision") or {}).get("live_rerun") is False else "评测指标为规则与同模型裁判判断代理")}</div><div class="footnote">v1 总分 {v1.get("overall_score_avg",0):.2f} → v2 总分 {v2.get("overall_score_avg",0):.2f} · 延迟 P50/P95：{e_lat} · Token v1 {v1.get("total_tokens",0):,} / v2 {v2.get("total_tokens",0):,} · 估算成本 ¥{v1.get("estimated_cost_cny",0)+v2.get("estimated_cost_cny",0):.2f}</div>'
     else:
         pass_bar = hall_bar = radar = bc_svg = '<div class="pending">尚未运行 DeepSeek Live 评测（需在 .env 配置 DEEPSEEK_API_KEY）</div>'
         e_kpis = '<div class="pending">尚未运行 DeepSeek Live 评测（需在 .env 配置 DEEPSEEK_API_KEY）</div>'
@@ -246,7 +246,7 @@ table{border-collapse:collapse;width:100%;font-size:11px}th{background:#eef2ff;t
 </section>
 <section class="panel" id="panel-evals">
 <div class="kpis">{e_kpis}</div>
-<div class="grid2"><div class="card"><h3>Prompt v1 vs v2 · 通过率对比</h3>{pass_bar}</div><div class="card"><h3>幻觉率对比 · 越低越好</h3>{hall_bar}</div></div>
+<div class="grid2"><div class="card"><h3>Prompt v1 vs v2 · 通过率对比</h3>{pass_bar}</div><div class="card"><h3>疑似幻觉比例（规则或裁判）对比 · 越低越好</h3>{hall_bar}</div></div>
 <div class="grid3"><div class="card"><h3>五维评分雷达 · v1 vs v2（满分 5）</h3>{radar}</div><div class="card"><h3>Bad Case 错因归因 <span>6 类 · 总 {sum((ev or {}).get('badcase_summary',{}).get('by_category',{}).values())}</span></h3>{bc_svg}<div class="footnote">hallucination / omission / format_error / bilingual_drift / false_refusal / policy_violation</div></div></div>
 <div class="card"><h3>DeepSeek Live 评测明细</h3><div class="footnote">{e_extra}</div></div>
 </section>

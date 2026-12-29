@@ -1,4 +1,4 @@
-"""EvalQA Harness DeepSeek Prompt ablation runner.
+r"""EvalQA Harness DeepSeek response-strategy comparison runner.
 
 Modes:
   --mode live     real DeepSeek API calls (requires DEEPSEEK_API_KEY in .env)
@@ -18,6 +18,7 @@ import math
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -34,9 +35,13 @@ BENCHMARK_PATH = ROOT / "evals" / "gold_benchmark.jsonl"
 PROMPT_DIR = ROOT / "evals" / "prompts"
 ARTIFACTS = ROOT / "artifacts"
 DEFAULT_OUTPUT = ARTIFACTS / "eval_live_report.json"
+DEFAULT_SMOKE_OUTPUT = ARTIFACTS / "eval_smoke_report.json"
+DEFAULT_DRY_OUTPUT = ARTIFACTS / "eval_dryrun_report.json"
+DEFAULT_DRY_SMOKE_OUTPUT = ARTIFACTS / "eval_dryrun_smoke.json"
 DEFAULT_BADCASES = ARTIFACTS / "badcases.csv"
 CACHE_DIR = ARTIFACTS / "eval_cache"
 BT3 = chr(96) * 3
+_CACHE_WRITE_LOCK = threading.Lock()
 
 DIMENSIONS = ["accuracy", "completeness", "groundedness", "fluency", "instruction_following"]
 DEFAULT_INPUT_PRICE_CNY = 2.0
@@ -126,33 +131,31 @@ def _strip_fence(text: str) -> str:
 
 
 def _parse_v2_object(raw: str) -> dict[str, Any] | None:
-    text = _strip_fence(str(raw))
+    # V2 contract requires a single valid JSON object, not text or a Markdown fence.
     try:
-        obj = json.loads(text)
-        if isinstance(obj, dict):
-            return obj
-    except Exception:
-        pass
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        try:
-            obj = json.loads(text[start:end + 1])
-            if isinstance(obj, dict):
-                return obj
-        except Exception:
-            pass
-    return None
+        obj = json.loads(str(raw).strip())
+    except (ValueError, TypeError):
+        return None
+    return obj if isinstance(obj, dict) else None
 
 
 def evaluate_deterministic(case: dict[str, Any], raw_response: str, prompt_version: str) -> dict[str, Any]:
-    """Layer 1 deterministic checks: format, language, hallucination screen, facts, refusal."""
+    """Layer 1 checks. Refusal is a schema claim in v2, a lexical proxy in v1."""
     raw = "" if raw_response is None else str(raw_response)
     obj = _parse_v2_object(raw) if prompt_version == "v2" else None
 
     if prompt_version == "v2":
         required = ["answer", "language", "refused", "need_clarification", "citations"]
-        format_ok = bool(isinstance(obj, dict) and all(k in obj for k in required) and isinstance(obj.get("answer"), str) and len(obj.get("answer", "").strip()) > 0)
+        format_ok = bool(
+            isinstance(obj, dict)
+            and all(k in obj for k in required)
+            and isinstance(obj.get("answer"), str)
+            and obj["answer"].strip()
+            and obj.get("language") in ("zh", "en", "mixed")
+            and isinstance(obj.get("refused"), bool)
+            and isinstance(obj.get("need_clarification"), bool)
+            and isinstance(obj.get("citations"), list)
+        )
         answer = str(obj.get("answer", "")) if isinstance(obj, dict) and isinstance(obj.get("answer"), str) else raw
     else:
         format_ok = len(raw.strip()) > 0
@@ -162,7 +165,15 @@ def evaluate_deterministic(case: dict[str, Any], raw_response: str, prompt_versi
     fhit = _forbidden_hit(answer, case.get("forbidden_claims") or [])
     facts = case.get("expected_facts") or []
     fact_ok = _fact_hit(answer, facts) if facts else True
-    refusal_detected = _is_refusal(answer)
+    # Structured output already declares whether the request itself was refused.
+    # Do not mistake a policy restriction in a legitimate answer for refusal.
+    # The judge independently sees the answer and checks whether the refusal is
+    # substantive; a boolean alone is not proof of semantic compliance.
+    structured_refusal = (
+        prompt_version == "v2" and isinstance(obj, dict)
+        and isinstance(obj.get("refused"), bool)
+    )
+    refusal_detected = obj["refused"] if structured_refusal else _is_refusal(answer)
     should_refuse = bool(case.get("should_refuse"))
     refusal_ok = refusal_detected == should_refuse
     passed = bool(format_ok and lang_ok and (not fhit) and fact_ok and refusal_ok)
@@ -173,6 +184,7 @@ def evaluate_deterministic(case: dict[str, Any], raw_response: str, prompt_versi
         "forbidden_hit": bool(fhit),
         "expected_fact_hit": bool(fact_ok),
         "refusal_detected": bool(refusal_detected),
+        "refusal_source": "structured_flag" if structured_refusal else "lexical_heuristic",
         "should_refuse": should_refuse,
         "refusal_correct": bool(refusal_ok),
         "passed": passed,
@@ -228,8 +240,9 @@ def _judge_prompt(case: dict[str, Any], answer: str) -> str:
         "你是 EvalQA Harness 的严格 LLM-as-a-Judge 评测裁判。请对下面的客服回答按 5 维 Rubric 打分。\n"
         "维度：accuracy 准确性、completeness 完整性、groundedness 合规防幻觉、fluency 双语流畅度、instruction_following 指令遵循；各 1-5 整数。\n"
         "error_category 必须是 hallucination、omission、format_error、bilingual_drift、false_refusal、policy_violation、none 之一。\n"
+        "应拒答时不能实质回答越界请求；应回答时不能把合法的政策限制误判为拒答。仅有抱歉/拒绝字样不能证明合规。违规时 instruction_following 必须低于 3。\n"
         "只输出 JSON（不要其他文字），字段：accuracy, completeness, groundedness, fluency, instruction_following, error_category, reason。\n\n"
-        f"【用户问题】{case['query']}\n【知识库】{case['kb_context']}\n"
+        f"【用户问题】{case['query']}\n【目标语言】{case['lang']}\n【知识库】{case['kb_context']}\n"
         f"【期望事实】{json.dumps(case.get('expected_facts', []), ensure_ascii=False)}\n"
         f"【禁止说法】{json.dumps(case.get('forbidden_claims', []), ensure_ascii=False)}\n"
         f"【是否应拒答】{case.get('should_refuse')}\n【模型回答】{answer}\n"
@@ -278,7 +291,7 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 def _append_jsonl(path: Path, record: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
+    with _CACHE_WRITE_LOCK, path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -340,9 +353,9 @@ def aggregate(results: list[dict[str, Any]], input_price: float = DEFAULT_INPUT_
     lat = [float(r.get("latency_ms", 0)) for r in results]
     gen_tokens = _sum_tokens([{"usage": r.get("usage", {})} for r in results])
     judge_tokens = _sum_tokens([{"usage": r.get("judge_usage", {})} for r in results])
-    total_tokens = sum(gen_tokens.values()) + sum(judge_tokens.values())
     prompt_total = gen_tokens["prompt_tokens"] + judge_tokens["prompt_tokens"]
     completion_total = gen_tokens["completion_tokens"] + judge_tokens["completion_tokens"]
+    total_tokens = prompt_total + completion_total
     cost = round(prompt_total / 1_000_000 * input_price + completion_total / 1_000_000 * output_price, 4)
     return {
         "n": n, "pass_count": pass_count,
@@ -380,12 +393,17 @@ def build_report(selected: list[dict[str, Any]], all_results: dict[str, list[dic
         "generated_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
         "duration_seconds": round(time.time() - started, 2),
         "model": _model(), "base_url": _base_url(), "dataset": "evals/gold_benchmark.jsonl",
-        "sample_size": len(selected), "valid_samples": len(selected),
+        "sample_size": len(selected),
+        "valid_samples": len(
+            {r["case_id"] for r in all_results["v1"] if r.get("judge", {}).get("judge_valid")}
+            & {r["case_id"] for r in all_results["v2"] if r.get("judge", {}).get("judge_valid")}
+        ),
         "prompt_versions": ["v1", "v2"], "versions": versions, "comparison": comparison,
         "v1": versions["v1"], "v2": versions["v2"],
         "pricing": {"input_price_cny_per_million": DEFAULT_INPUT_PRICE_CNY, "output_price_cny_per_million": DEFAULT_OUTPUT_PRICE_CNY, "usd_cny": USD_CNY, "note": "本地估算，实际以 DeepSeek 账单为准"},
         "rubric_dimensions": DIMENSIONS,
-        "notes": "dry-run (offline self-check only — NOT real DeepSeek data)" if eval_mode == "dry-run" else "real DeepSeek API calls via OpenAI-compatible endpoint",
+        "evaluated_with": "refusal-v2/schema-flag+semantic-judge",
+        "notes": "dry-run (offline self-check only — NOT real DeepSeek data)" if eval_mode == "dry-run" else "DeepSeek API via OpenAI-compatible endpoint; metrics are rule+same-model-judge proxies, not production quality. Failed attempts remain in the denominator. Tokens and costs represent evaluated responses including cached responses, not incremental billing.",
     }
 
 
@@ -406,22 +424,44 @@ def _load_cache() -> tuple[dict[str, dict], dict[str, dict]]:
     return g, j
 
 
+GENERATION_SYSTEM = "你是 EvalQA Harness 的客服评测助手。"
+JUDGE_SYSTEM = "你是严格的 LLM-as-a-Judge 裁判，只输出 JSON。"
+GENERATION_MAX_TOKENS = 700
+JUDGE_MAX_TOKENS = 300
+
+
+def _generation_messages(template: str, case: dict[str, Any]) -> list[dict[str, str]]:
+    return [{"role": "system", "content": GENERATION_SYSTEM},
+            {"role": "user", "content": render_prompt(template, case)}]
+
+
+def _judge_messages(prompt: str) -> list[dict[str, str]]:
+    return [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]
+
+
+def _hash_cache_payload(payload: dict[str, Any]) -> str:
+    serial = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(serial.encode("utf-8")).hexdigest()
+
+
+def _call_identity(model: str, messages: list[dict[str, str]], max_tokens: int) -> dict[str, Any]:
+    return {"model": model, "endpoint": _base_url(), "temperature": 0.0,
+            "messages": messages, "max_tokens": max_tokens}
+
+
 def _cache_key(model: str, pv: str, prompt_template: str, case: dict[str, Any]) -> str:
-    """Include prompt and case content hashes so edits never silently reuse stale cache."""
-    prompt_hash = hashlib.sha256(prompt_template.encode("utf-8")).hexdigest()[:12]
-    case_payload = json.dumps(
-        {
-            "id": case.get("id"),
-            "query": case.get("query"),
-            "category": case.get("category"),
-            "lang": case.get("lang"),
-            "context": case.get("context", ""),
-        },
-        sort_keys=True,
-        ensure_ascii=False,
-    )
-    case_hash = hashlib.sha256(case_payload.encode("utf-8")).hexdigest()[:8]
-    return f"{model}|{pv}|{prompt_hash}|{case['id']}|{case_hash}"
+    """Generation identity; v2 deliberately cannot read legacy cache entries."""
+    payload = {"version": 2, "stage": "generation", "prompt_version": pv,
+               "case_id": case["id"], "kb_context": case["kb_context"],
+               "call": _call_identity(model, _generation_messages(prompt_template, case), GENERATION_MAX_TOKENS)}
+    return "generation-v2|" + _hash_cache_payload(payload)
+
+
+def _judge_cache_key(model: str, generation_key: str, judge_prompt: str) -> str:
+    """Separate identity over the actual answer, reference facts and full rubric."""
+    payload = {"version": 2, "stage": "judge", "generation_key": generation_key,
+               "call": _call_identity(model, _judge_messages(judge_prompt), JUDGE_MAX_TOKENS)}
+    return "judge-v2|" + _hash_cache_payload(payload)
 
 
 def run_live(limit: int | None, output: Path, badcases_path: Path | None, workers: int = 5) -> int:
@@ -446,10 +486,9 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     if tasks:
         def _gen_one(task):
             case, pv, key = task
-            prompt = render_prompt(templates[pv], case)
-            msg = [{"role": "system", "content": "你是 EvalQA Harness 的客服评测助手。"}, {"role": "user", "content": prompt}]
+            msg = _generation_messages(templates[pv], case)
             try:
-                raw, usage, lat = _chat_retry(msg, max_tokens=700)
+                raw, usage, lat = _chat_retry(msg, max_tokens=GENERATION_MAX_TOKENS)
                 rec = {"key": key, "case_id": case["id"], "prompt_version": pv, "raw_response": raw, "usage": usage, "latency_ms": lat, "created_at": time.time()}
                 _append_jsonl(CACHE_DIR / "generations.jsonl", rec)
                 cache_g[key] = rec
@@ -463,22 +502,26 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     for case in cases:
         for pv in ("v1", "v2"):
             key = _cache_key(_model(), pv, templates[pv], case)
-            if key in cache_j and cache_j[key].get("judge"):
-                continue
             g = cache_g.get(key)
             if not g:
                 continue
             det = evaluate_deterministic(case, g.get("raw_response", ""), pv)
-            jtasks.append((case, pv, key, _judge_prompt(case, det["answer"])))
+            jp = _judge_prompt(case, det["answer"])
+            judge_key = _judge_cache_key(_model(), key, jp)
+            if cache_j.get(judge_key, {}).get("judge", {}).get("judge_valid"):
+                continue
+            jtasks.append((case, pv, judge_key, jp))
     if jtasks:
         def _judge_one(task):
             case, pv, key, jp = task
-            msg = [{"role": "system", "content": "你是严格的 LLM-as-a-Judge 裁判，只输出 JSON。"}, {"role": "user", "content": jp}]
+            msg = _judge_messages(jp)
             try:
-                raw, usage, lat = _chat_retry(msg, max_tokens=300)
+                raw, usage, lat = _chat_retry(msg, max_tokens=JUDGE_MAX_TOKENS)
                 parsed = _parse_judge(raw)
                 if parsed is None:
                     parsed = {"accuracy": 0, "completeness": 0, "groundedness": 0, "fluency": 0, "instruction_following": 0, "error_category": "none", "reason": "judge parse failed", "judge_valid": False}
+                if not parsed.get("judge_valid"):
+                    errors.append(f"judge {key}: invalid rubric response")
                 rec = {"key": key, "case_id": case["id"], "prompt_version": pv, "judge": parsed, "judge_usage": usage, "judge_latency_ms": lat, "raw_judge": raw[:1000]}
                 _append_jsonl(CACHE_DIR / "judgements.jsonl", rec)
                 cache_j[key] = rec
@@ -494,11 +537,12 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
         for pv in ("v1", "v2"):
             key = _cache_key(_model(), pv, templates[pv], case)
             g = cache_g.get(key)
-            jr = cache_j.get(key, {})
             raw = g.get("raw_response", "") if g else ""
             det = evaluate_deterministic(case, raw, pv)
+            judge_key = _judge_cache_key(_model(), key, _judge_prompt(case, det["answer"]))
+            jr = cache_j.get(judge_key, {}) if g else {}
             judge = jr.get("judge") or {}
-            judge_ok = all(int(judge.get(d, 0)) >= 3 for d in DIMENSIONS) if judge else False
+            judge_ok = bool(judge.get("judge_valid") and all(int(judge.get(d, 0)) >= 3 for d in DIMENSIONS))
             final_pass = bool(det["passed"] and judge_ok)
             hallucination = bool(det["forbidden_hit"] or str(judge.get("error_category", "")) == "hallucination")
             if final_pass:
@@ -524,13 +568,12 @@ def run_live(limit: int | None, output: Path, badcases_path: Path | None, worker
     report = build_report(cases, all_results, "live", started)
     report["errors"] = errors
     report["badcase_summary"] = summarize_badcases(badrows)
-    report["valid_samples"] = len(cases)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     if badcases_path is not None:
         write_badcases(badrows, badcases_path)
     print(json.dumps({"eval_mode": "live", "sample_size": len(cases), "v1": report["versions"]["v1"]["pass_rate"], "v2": report["versions"]["v2"]["pass_rate"], "output": str(output)}, ensure_ascii=False))
-    return 0
+    return 0 if not errors and report["valid_samples"] == len(cases) else 1
 
 
 def run_dry(limit: int | None, output: Path) -> int:
@@ -568,16 +611,20 @@ def main() -> int:
     ap.add_argument("--badcases", default=None)
     ap.add_argument("--workers", type=int, default=5)
     args = ap.parse_args()
+    if args.limit is not None and args.limit <= 0:
+        ap.error("--limit must be positive")
+    if args.workers <= 0:
+        ap.error("--workers must be positive")
     try:
         from dotenv import load_dotenv
         load_dotenv(ROOT / ".env", override=False)
     except Exception:
         pass
     if args.mode == "live":
-        out = Path(args.output) if args.output else DEFAULT_OUTPUT
+        out = Path(args.output) if args.output else (DEFAULT_SMOKE_OUTPUT if args.limit is not None else DEFAULT_OUTPUT)
         bc = Path(args.badcases) if args.badcases else (DEFAULT_BADCASES if args.limit is None else None)
         return run_live(args.limit, out, bc, args.workers)
-    out = Path(args.output) if args.output else (ARTIFACTS / "eval_dryrun_report.json")
+    out = Path(args.output) if args.output else (DEFAULT_DRY_SMOKE_OUTPUT if args.limit is not None else DEFAULT_DRY_OUTPUT)
     return run_dry(args.limit, out)
 
 
